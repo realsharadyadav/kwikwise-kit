@@ -1,0 +1,73 @@
+<div align="center">
+
+# Write JSON. Get a Short.
+
+**A motion engine for vertical video, made to be written by AI. Zero npm dependencies.**
+
+<img src="docs/demo.gif" width="300" alt="A vertical video made by kwikwise-kit: a title bursts out of particles, a counter rolls, code lights up and a card turns in 3D">
+
+**[Open the playground](https://realsharadyadav.github.io/kwikwise-kit/)** · no install, runs in your browser
+
+</div>
+
+The video above is [this JSON file](examples/launch.json). One of its scenes:
+
+```json
+{ "type": "title", "text": "This video is a JSON file", "say": "This whole video is one JSON file.", "shatter": true }
+```
+
+`say` is the spoken line. It becomes the word-by-word captions and sets how long the scene lasts. The camera, the motion and the cuts come from the engine.
+
+## Make one in a minute
+
+1. Open the [playground](https://realsharadyadav.github.io/kwikwise-kit/), type a topic and press **Copy AI prompt**.
+2. Paste it into any AI chat, then paste the reply back into the playground.
+3. Press **Record video**.
+
+## Render an MP4
+
+You need Node 22+, Chrome and ffmpeg.
+
+```bash
+npx github:realsharadyadav/kwikwise-kit render my.json
+```
+
+Add your voice or music with `--audio voice.mp3`. Caption timing is estimated from the length of the words, so set `sec` on a scene to line it up with a recording.
+
+## Scenes
+
+| Type | What it does |
+|---|---|
+| `title` | Words assemble from particles, and can shatter |
+| `number` | Odometer digits roll and land with a shake |
+| `card` | A card turns in 3D |
+| `bars` | A bar race |
+| `chart` | A line chart draws itself edge to edge |
+| `list` | Points slide in and get ticked |
+| `steps` | A hand taps through settings |
+| `terminal` | Commands type themselves |
+| `code` | Lines light up as you explain them |
+| `end` | The closing card |
+
+Every field is listed in [PROMPT.md](PROMPT.md), the same text the AI gets. There are two looks, `dark` and `cream`, and any `accent` colour.
+
+## Why it works well with AI
+
+- **A small format.** Ten scene types, plain fields. A mistake comes back as a sentence such as `Scene 2 (number) needs "value"`, which you can paste straight back to the AI.
+- **The same frame every time.** Each frame depends only on the script and the time, with no randomness. Changing one scene doesn't disturb the others.
+- **Just canvas.** Use the pieces in your own page: `import { odometer, swarm, tilt } from './src/motion.js'`.
+
+## Run it locally
+
+```bash
+git clone https://github.com/realsharadyadav/kwikwise-kit && cd kwikwise-kit
+npm run dev
+```
+
+`npm test` checks the format, the examples and the prompt. To add a scene type, describe its fields in `src/script.js`, draw it in `src/player.js` and add its line to `PROMPT.md`.
+
+## Who made this
+
+I'm Sharad. I make tech videos at [Kwikwise](https://www.youtube.com/@kwikwise), and this is the motion engine from my own workflow, rebuilt so anyone can use it. If you make something with it, open an issue and show me.
+
+MIT licensed. `src/anim.js` is from LemoLab, also MIT: see [THIRD_PARTY.md](THIRD_PARTY.md).

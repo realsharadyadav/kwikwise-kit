@@ -1,0 +1,122 @@
+#!/usr/bin/env node
+// kwikwise-kit dev                              the playground on http://localhost:4400
+// kwikwise-kit render script.json [-o out.mp4] [--audio voice.mp3]
+// kwikwise-kit check script.json
+// No npm packages: Chrome is driven over its DevTools socket and the frames are piped to ffmpeg.
+import { spawn, spawnSync } from 'node:child_process';
+import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { FPS, H, W, problems, timeline } from './src/script.js';
+
+const ROOT = fileURLToPath(new URL('.', import.meta.url));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.gif': 'image/gif', '.png': 'image/png', '.md': 'text/plain' };
+const fail = msg => { console.error(msg); process.exit(1); };
+
+function serve(port) {
+  const server = createServer((req, res) => {
+    let path;
+    try { path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { res.writeHead(400).end(); return; }
+    const file = join(ROOT, path.endsWith(sep) ? join(path, 'index.html') : path);
+    if (!file.startsWith(ROOT) || path.includes(`${sep}.`) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end('Not found'); return; }
+    res.writeHead(200, { 'Content-Type': `${TYPES[extname(file)] || 'application/octet-stream'}; charset=utf-8`, 'Cache-Control': 'no-store' });
+    createReadStream(file).pipe(res);
+  });
+  return new Promise((ok, no) => server.once('error', no).listen(port, '127.0.0.1', () => ok(server)));
+}
+
+function findChrome() {
+  const known = [process.env.CHROME_PATH,
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+    ...[process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA].filter(Boolean).map(d => join(d, 'Google/Chrome/Application/chrome.exe'))];
+  return known.find(p => p && existsSync(p)) || fail('Chrome was not found. Install it, or set CHROME_PATH to its program file.');
+}
+
+/** A headless Chrome tab: evaluate(expression) and close(). */
+async function openTab(url) {
+  const profile = mkdtempSync(join(tmpdir(), 'kwikwise-kit-'));
+  const chrome = spawn(findChrome(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const gone = new Promise(ok => chrome.once('exit', ok));
+  const close = async () => { chrome.kill(); await gone; rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); };
+  try {
+    const endpoint = await new Promise((ok, no) => {
+      let log = '';
+      chrome.once('error', no); chrome.once('exit', () => no(new Error(`Chrome closed early.\n${log}`)));
+      chrome.stderr.on('data', d => { log += d; const m = log.match(/DevTools listening on (ws:\S+)/); if (m) ok(m[1]); });
+    });
+    const ws = new WebSocket(endpoint), waiting = new Map();
+    await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = () => no(new Error('Could not connect to Chrome.')); });
+    let id = 0;
+    ws.onmessage = e => { const m = JSON.parse(e.data), w = waiting.get(m.id); if (w) { waiting.delete(m.id); m.error ? w.no(new Error(m.error.message)) : w.ok(m.result); } };
+    ws.onclose = () => { for (const w of waiting.values()) w.no(new Error('Chrome closed during the render.')); };
+    const send = (method, params = {}, sessionId) => new Promise((ok, no) => { waiting.set(++id, { ok, no }); ws.send(JSON.stringify({ id, method, params, sessionId })); });
+    const { targetId } = await send('Target.createTarget', { url });
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+    const evaluate = async expression => {
+      const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+      return r.result.value;
+    };
+    return { evaluate, close };
+  } catch (e) { await close(); throw e; }
+}
+
+function readScript(file) {
+  if (!file) fail('Name a script, for example: kwikwise-kit render examples/launch.json');
+  let doc;
+  try { doc = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { fail(`Could not read ${file}: ${e.message}`); }
+  const wrong = problems(doc);
+  if (wrong.length) fail(`${file} has problems:\n  - ${wrong.join('\n  - ')}`);
+  return doc;
+}
+
+async function render(file, out, audio) {
+  const doc = readScript(file), { dur } = timeline(doc), frames = Math.round(dur * FPS);
+  if (audio && !existsSync(audio)) fail(`Audio file not found: ${audio}`);
+  if (spawnSync('ffmpeg', ['-version']).error) fail('ffmpeg was not found. Install it first: https://ffmpeg.org/download.html');
+  const server = await serve(0), started = Date.now();
+  let tab;
+  try {
+    tab = await openTab(`http://127.0.0.1:${server.address().port}/render.html`);
+    for (let i = 0; !(await tab.evaluate('document.readyState === "complete" && typeof load === "function"')); i++) {
+      if (i > 100) throw new Error('The render page did not load.');
+      await new Promise(ok => setTimeout(ok, 50));
+    }
+    await tab.evaluate(`load(${JSON.stringify(doc)})`);
+    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-',
+      ...(audio ? ['-i', audio, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '192k'] : []), '-t', String(frames / FPS),
+      '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+      '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const done = new Promise((ok, no) => { ff.once('error', no); ff.once('close', code => (code ? no(new Error(`ffmpeg stopped with code ${code}.`)) : ok())); });
+    done.catch(() => {}); ff.stdin.on('error', () => {});          // reported by `await done`
+    for (let i = 0; i < frames && ff.exitCode === null; i++) {
+      const jpg = Buffer.from(await tab.evaluate(`frame(${i / FPS})`), 'base64');
+      if (!ff.stdin.write(jpg)) await Promise.race([new Promise(ok => ff.stdin.once('drain', ok)), done]);
+      if (process.stdout.isTTY) process.stdout.write(`\r${Math.round((i + 1) / frames * 100)}%  ${i + 1}/${frames} frames`);
+    }
+    ff.stdin.end();
+    await done;
+  } finally { await tab?.close(); server.close(); }
+  console.log(`${process.stdout.isTTY ? '\r' : ''}${out}: ${dur.toFixed(1)} s, ${W}x${H}, ${FPS} fps, rendered in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+}
+
+const [cmd, ...rest] = process.argv.slice(2);
+const option = (...names) => { const i = rest.findIndex(a => names.includes(a)); if (i < 0) return undefined; const [, v] = rest.splice(i, 2); return v ?? fail(`${names[0]} needs a value.`); };
+try {
+  if (cmd === 'dev') {
+    const server = await serve(Number(option('--port') || 4400));
+    console.log(`Playground: http://localhost:${server.address().port}  (Ctrl+C stops it)`);
+  } else if (cmd === 'render') {
+    const out = option('-o', '--out'), audio = option('--audio');
+    await render(rest[0], out || (rest[0] || '').replace(/(\.json)?$/, '.mp4'), audio);
+  } else if (cmd === 'check') {
+    const doc = readScript(rest[0]);
+    console.log(`OK: ${doc.scenes.length} scenes, ${timeline(doc).dur.toFixed(1)} s`);
+  } else {
+    console.log('kwikwise-kit dev [--port 4400]\nkwikwise-kit render script.json [-o out.mp4] [--audio voice.mp3]\nkwikwise-kit check script.json');
+    if (cmd && !['help', '--help', '-h'].includes(cmd)) process.exitCode = 1;
+  }
+} catch (e) { fail(e.message); }

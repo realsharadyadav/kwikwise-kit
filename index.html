@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>kwikwise-kit: write JSON, get a Short</title>
+<meta name="description" content="A zero-dependency motion engine for vertical videos. Edit the script and watch it move.">
+<style>
+:root { --bg:#0c0908; --ink:#fff7ed; --dim:#b8a994; --line:#33271f; --card:#17120f; --hot:#f97316; --mono:Menlo,Consolas,"DejaVu Sans Mono",monospace; color-scheme:dark }
+* { box-sizing:border-box }
+body { margin:0; min-height:100vh; background:radial-gradient(60rem 40rem at 78% 30%,#3a1a07 0,transparent 70%),var(--bg); color:var(--ink); font:16px/1.5 "Helvetica Neue",Arial,sans-serif }
+main { max-width:1180px; margin:auto; padding:28px 24px 48px; display:grid; grid-template-columns:minmax(0,1fr) 390px; gap:20px 48px }
+header { grid-column:1/-1; display:flex; justify-content:space-between; font-family:var(--mono); font-size:14px }
+a { color:inherit } a:hover { color:var(--hot) }
+h1 { font:900 clamp(38px,5.6vw,68px)/1 "Arial Black","Helvetica Neue",Impact,sans-serif; letter-spacing:-.03em; margin:12px 0 14px }
+h1 b { color:var(--hot) }
+p { color:var(--dim); margin:0 0 20px; max-width:56ch }
+.bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px }
+button,select,input { font:600 14px/1 "Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; min-height:42px }
+button { cursor:pointer } button:hover:not(:disabled) { border-color:var(--hot) } button:disabled { opacity:.5; cursor:default }
+button.main { background:var(--hot); border-color:var(--hot); color:#140d08 }
+input[type=text] { flex:1; min-width:180px; font-weight:400 }
+:focus-visible { outline:2px solid var(--hot); outline-offset:2px }
+textarea { width:100%; height:430px; resize:vertical; background:var(--card); color:#e9dccb; border:1px solid var(--line); border-radius:14px; padding:16px; font:13px/1.6 var(--mono); tab-size:2; white-space:pre }
+#status { font:13px/1.5 var(--mono); color:var(--dim); white-space:pre-wrap; margin:10px 0 0; min-height:20px } #status.bad { color:#ff8b8b }
+.stage { position:sticky; top:20px; align-self:start; grid-column:2; grid-row:2 / span 2 }
+canvas { width:100%; aspect-ratio:9/16; display:block; border-radius:34px; border:7px solid #241b15; background:#000; box-shadow:0 30px 90px #f9731638; cursor:pointer }
+.play { display:flex; gap:12px; align-items:center; margin-top:14px } .play button { width:84px }
+input[type=range] { flex:1; padding:0; border:0; accent-color:var(--hot); min-height:42px; background:none }
+time { font:13px var(--mono); color:var(--dim) }
+@media (max-width:900px) { main { grid-template-columns:minmax(0,1fr); padding:18px 16px 40px } .stage { position:static; max-width:330px; width:100%; margin:auto; grid-column:1; grid-row:3 } textarea { height:320px } }
+</style>
+</head>
+<body>
+<main>
+  <header><span>kwikwise-kit</span><a href="https://github.com/realsharadyadav/kwikwise-kit">GitHub</a></header>
+  <section><h1>Write JSON.<br><b>Get a Short.</b></h1>
+    <p style="margin:0">This video is drawn live from the script. Change a word and watch it change.</p></section>
+  <section>
+    <div class="bar"><input type="text" id="topic" aria-label="Video topic" placeholder="Your topic, e.g. why planes avoid Tibet"><button id="prompt">Copy AI prompt</button></div>
+    <p style="font-size:14px">Paste the prompt into any AI chat, then paste its reply here.</p>
+    <div class="bar"><select id="example" aria-label="Example"><option value="launch">Example: launch</option><option value="explainer">Example: explainer</option><option value="howto">Example: how-to</option></select>
+      <button id="share">Copy share link</button><button id="save">Download JSON</button><button id="record" class="main">Record video</button></div>
+    <textarea id="json" spellcheck="false" aria-label="Video script (JSON)"></textarea>
+    <div id="status" role="status"></div>
+  </section>
+  <section class="stage"><canvas width="1080" height="1920" aria-label="Video preview"></canvas>
+    <div class="play"><button id="play">Pause</button><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Seek"><time id="time"></time></div></section>
+</main>
+<script type="module">
+import { createPlayer } from './src/player.js';
+const $ = id => document.getElementById(id), canvas = document.querySelector('canvas'), json = $('json');
+let player, t = 0, playing = true, last = 0, recorder = null;
+
+const say = (msg, bad = false) => { $('status').textContent = msg; $('status').className = bad ? 'bad' : ''; };
+const setPlaying = on => { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; };
+// AI replies often come wrapped in a ```json fence
+const read = () => JSON.parse(json.value.replace(/^\s*```\w*\s*\n/, '').replace(/\n\s*```\s*$/, ''));
+
+function update() {
+  try {
+    player = createPlayer(canvas, read());
+    t = Math.min(t, player.dur - 0.01);
+    player.draw(t);
+    say(`${player.scenes.length} scenes, ${player.dur.toFixed(1)} s`);
+  } catch (e) { say(e.message, true); }
+}
+function show(text) { json.value = text; t = 0; setPlaying(true); update(); }
+
+function loop(now) {
+  const step = Math.min(0.1, (now - last) / 1000); last = now;
+  if (player && playing) {
+    t += step;
+    if (t >= player.dur) { if (recorder) { t = player.dur - 0.001; recorder.stop(); setPlaying(false); } else t = 0; }
+    player.draw(t);
+  }
+  if (player) { $('seek').value = t / player.dur; $('time').textContent = `${t.toFixed(1)} s`; }
+  requestAnimationFrame(loop);
+}
+
+async function copy(text, done) {
+  try { await navigator.clipboard.writeText(text); say(done); } catch { say('The browser blocked copying. Allow clipboard access and try again.', true); }
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+const encode = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+const decode = s => new TextDecoder().decode(Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0)));
+
+async function example(name) {
+  const r = await fetch(`examples/${name}.json`);
+  if (!r.ok) throw new Error(`Could not load the ${name} example.`);
+  show(await r.text());
+}
+
+let typing;
+json.oninput = () => { clearTimeout(typing); typing = setTimeout(update, 250); };
+$('example').onchange = e => example(e.target.value).catch(err => say(err.message, true));
+$('play').onclick = canvas.onclick = () => { if (!recorder) setPlaying(!playing); };
+$('seek').oninput = e => { if (!player || recorder) return; setPlaying(false); t = e.target.value * player.dur; player.draw(t); };
+$('save').onclick = () => download(new Blob([json.value], { type: 'application/json' }), 'short.json');
+$('share').onclick = () => {
+  try { copy(`${location.origin}${location.pathname}#s=${encode(JSON.stringify(read()))}`, 'Link copied. The whole script is inside it.'); } catch (e) { say(e.message, true); }
+};
+$('prompt').onclick = async () => {
+  const topic = $('topic').value.trim();
+  if (!topic) { say('Type a topic first.', true); $('topic').focus(); return; }
+  try {
+    const r = await fetch('PROMPT.md');
+    if (!r.ok) throw new Error('Could not load the prompt.');
+    await copy(`${(await r.text()).trim()} ${topic}`, 'Prompt copied. Paste it into any AI chat.');
+  } catch (e) { say(e.message, true); }
+};
+$('record').onclick = () => {
+  if (recorder || !player) return;
+  const type = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(x => window.MediaRecorder?.isTypeSupported(x));
+  if (!type) { say('This browser cannot record. Use the render command instead.', true); return; }
+  const chunks = [], locked = [json, $('record'), $('play'), $('seek'), $('example')];
+  recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 12_000_000 });
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstop = () => {
+    recorder = null; locked.forEach(x => { x.disabled = false; });
+    download(new Blob(chunks, { type }), type.startsWith('video/mp4') ? 'short.mp4' : 'short.webm'); say('Saved to your downloads.');
+  };
+  locked.forEach(x => { x.disabled = true; });
+  t = 0; setPlaying(true); player.draw(0); recorder.start(); say('Recording in real time. Keep this tab in front.');
+};
+
+const shared = location.hash.match(/^#s=([\w-]+)$/);
+try {
+  if (shared) show(JSON.stringify(JSON.parse(decode(shared[1])), null, 2)); else await example('launch');
+} catch (e) { say(shared ? 'This share link is broken.' : e.message, true); }
+requestAnimationFrame(now => { last = now; loop(now); });
+</script>
+</body>
+</html>

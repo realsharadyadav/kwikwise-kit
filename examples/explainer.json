@@ -1,0 +1,10 @@
+{
+  "look": "cream",
+  "scenes": [
+    { "type": "title", "text": "Why 72 matters", "sub": "a money shortcut", "say": "Seventy two is the best number in money." },
+    { "type": "number", "kicker": "72 / 8% a year", "value": 9, "label": "years to double", "say": "Divide it by your yearly return. That's how many years your money takes to double." },
+    { "type": "chart", "data": [100, 108, 116.6, 126, 136, 146.9, 158.7, 171.4, 185.1, 199.9], "label": "100 → 200", "source": "8% compounded for 9 years", "say": "At eight percent, one hundred becomes two hundred in nine years." },
+    { "type": "bars", "title": "Years to double", "items": [{ "name": "4% a year", "value": 18 }, { "name": "8% a year", "value": 9 }, { "name": "12% a year", "value": 6 }], "unit": " yrs", "source": "Rule of 72, an approximation", "say": "At four percent, it takes eighteen." },
+    { "type": "end", "text": "Remember 72", "say": "One division. Done in your head." }
+  ]
+}

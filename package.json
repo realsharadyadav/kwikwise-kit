@@ -1,0 +1,14 @@
+{
+  "name": "kwikwise-kit",
+  "version": "0.1.0",
+  "description": "Write JSON, get a vertical video. A zero-dependency motion engine for Shorts and Reels, made to be written by AI.",
+  "type": "module",
+  "bin": { "kwikwise-kit": "cli.mjs" },
+  "exports": { ".": "./src/player.js", "./script": "./src/script.js", "./motion": "./src/motion.js", "./scenekit": "./src/scenekit.js", "./codekit": "./src/codekit.js" },
+  "scripts": { "dev": "node cli.mjs dev", "test": "node --test" },
+  "engines": { "node": ">=22" },
+  "repository": { "type": "git", "url": "git+https://github.com/realsharadyadav/kwikwise-kit.git" },
+  "keywords": ["shorts", "reels", "video", "motion-graphics", "canvas", "ai-video", "programmatic-video", "ffmpeg"],
+  "author": "Sharad Yadav",
+  "license": "MIT"
+}

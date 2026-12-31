@@ -1,0 +1,16 @@
+{
+  "look": "dark",
+  "accent": "#F97316",
+  "handle": "kwikwise-kit",
+  "scenes": [
+    { "type": "title", "text": "This video is a JSON file", "say": "This whole video is one JSON file.", "sec": 3, "shatter": true },
+    { "type": "number", "kicker": "video editors used", "value": 0, "label": "Not one.", "say": "No editor. No timeline.", "sec": 2.2 },
+    { "type": "code", "file": "launch.json", "code": ["{", "  \"type\": \"title\",", "  \"text\": \"This video", "    is a JSON file\",", "  \"shatter\": true", "}"], "from": 2, "to": 5, "say": "You describe a scene.", "sec": 2.4 },
+    { "type": "card", "title": "It gets animated", "sub": "camera, captions and motion included", "tags": ["cards", "charts", "code"], "say": "It animates itself.", "sec": 2.2 },
+    { "type": "chart", "data": [3, 5, 4, 7, 6, 9, 8, 13, 12, 18, 17, 26], "label": "Charts", "source": "Illustration", "say": "Charts that draw.", "sec": 1.8 },
+    { "type": "bars", "title": "Bar races", "items": [{ "name": "This one wins", "value": 96 }, { "name": "Close second", "value": 71 }, { "name": "Not today", "value": 38 }], "source": "Illustration", "say": "Bars that race.", "sec": 2 },
+    { "type": "list", "title": "Let AI write it", "items": ["Copy the prompt", "Name your topic", "Paste the JSON"], "say": "And any AI can write the script.", "sec": 2.8 },
+    { "type": "terminal", "title": "render", "lines": ["$ kwikwise-kit render my.json", "1080x1920, 30 fps", "✓ my.mp4"], "say": "One command. One MP4.", "sec": 2.8 },
+    { "type": "end", "text": "Make yours", "sub": "github.com/realsharadyadav/kwikwise-kit", "say": "Free and open source.", "sec": 2.6 }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "look": "dark",
+  "accent": "#38BDF8",
+  "scenes": [
+    { "type": "card", "title": "Undo a git commit", "sub": "and keep your work", "tags": ["git", "10 seconds"], "say": "Committed too early? Here is the fix." },
+    { "type": "terminal", "lines": ["$ git reset --soft HEAD~1", "$ git status", "Changes to be committed:"], "say": "Soft reset removes the commit, and your changes stay staged.", "sec": 4.6 },
+    { "type": "steps", "title": "Before you run it", "rows": [{ "label": "Not pushed yet?", "sub": "git status", "toggle": true }, { "label": "Soft, not hard", "sub": "hard deletes work", "toggle": true }], "say": "Check that you have not pushed, and never type hard by mistake.", "sec": 4.6 },
+    { "type": "end", "text": "Save this one", "say": "Save this. You will need it." }
+  ]
+}
