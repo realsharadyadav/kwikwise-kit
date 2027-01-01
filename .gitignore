@@ -1,5 +1,6 @@
 node_modules/
 *.mp4
+!docs/launch.mp4
 *.webm
 .DS_Store
 launch/ui/

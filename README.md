@@ -6,6 +6,10 @@
 
 **[Open the playground](https://realsharadyadav.github.io/kwikwise-kit/)**
 
+<a href="https://realsharadyadav.github.io/kwikwise-kit/docs/launch.mp4"><img src="docs/launch.webp" width="720" alt="The launch film, in Hindi: a shopkeeper picks a video, writes the shop's name, presses the round button, and sends the finished video to everybody"></a>
+
+**[▶ Watch the film with sound](https://realsharadyadav.github.io/kwikwise-kit/docs/launch.mp4)** (74 seconds, starts in Hindi)
+
 <img src="docs/editor.webp" width="720" alt="The first page: Claude, Any AI and By hand on the left, a fan of videos on a dial in the middle, a topic box and an Open Claude button on the right">
 
 </div>

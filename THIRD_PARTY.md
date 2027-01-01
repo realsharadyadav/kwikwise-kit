@@ -30,4 +30,4 @@ SOFTWARE.
 
 ## Voice of the launch film
 
-The Hindi voice is made with the Piper voice `hi_IN-rohan-medium`, trained on the Indic TTS database of IIT Madras. COPYRIGHT 2016 TTS Consortium, TDIL, Meity represented by Hema A Murthy & S Umesh, DEPARTMENT OF Computer Science and Engineering and Electrical Engineering, IIT Madras. ALL RIGHTS RESERVED. Neither the voice model nor the recordings are in this repository.
+The Hindi voice is made with the Piper voice `hi_IN-rohan-medium`, trained on the Indic TTS database of IIT Madras. COPYRIGHT 2016 TTS Consortium, TDIL, Meity represented by Hema A Murthy & S Umesh, DEPARTMENT OF Computer Science and Engineering and Electrical Engineering, IIT Madras. ALL RIGHTS RESERVED. The voice is heard in `docs/launch.mp4`; the voice model and its recordings are not in this repository.
