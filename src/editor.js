@@ -14,21 +14,22 @@ export function el(tag, attrs = {}, ...inside) {
   node.append(...inside.filter(x => x !== undefined && x !== null && x !== false));
   return node;
 }
-const ICON = { up: 'M8 13V3M3.5 7.5 8 3l4.5 4.5', down: 'M8 3v10M3.5 8.5 8 13l4.5-4.5', copy: 'M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3', delete: 'M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.7 9h6.6l.7-9' };
+const ICON = { up: 'M13 8H3M7.5 3.5 3 8l4.5 4.5', down: 'M3 8h10M8.5 3.5 13 8l-4.5 4.5', copy: 'M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3', delete: 'M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.7 9h6.6l.7-9' };
 function icon(name) {
   const box = el('span', { class: 'icon', 'aria-hidden': 'true' });
-  box.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[name]}"/></svg>`;
+  box.innerHTML = `<svg viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[name]}"/></svg>`;
   return box;
 }
 
 /**
- * The list of cards. `on` is how it talks to the page:
+ * The scenes: a strip of pictures in `list`, and the fields of the open one in `sheet`. `on` is how it talks to the page:
  * doc() the script, edited() after a field changes, moved(i) after scenes change place (i is the one to show),
- * picked(i) when a card opens, removed(scene, i), choose(i, 'photo' or 'clip'), auto(i) seconds a scene gets by itself,
+ * picked(i) when a scene opens, removed(scene, i), choose(i, 'photo' or 'clip'), auto(i) seconds a scene gets by itself,
  * voice(i) is its take '' (none), 'here' or 'missing', and speak(i, 'record' | 'play' | 'remove') acts on it.
  */
-export function createCards(list, on) {
-  let open = -1, checks = [];
+export function createCards(list, sheet, on) {
+  let open = -1, checks = [], all = false;                             // all: the person opened More
+  const title = sheet.querySelector('h2'), tools = sheet.querySelector('.tools'), body = sheet.querySelector('.body');
   const scenes = () => on.doc()?.scenes ?? [];
   const cards = () => [...list.children];
   const recheck = () => { for (const c of checks) c(); };
@@ -37,8 +38,9 @@ export function createCards(list, on) {
   function label(i) {
     const s = scenes()[i], card = cards()[i];
     if (!card) return;
-    card.querySelector('.kind').textContent = nameOf(s?.type);
-    card.querySelector('.main').textContent = (s && summary(s)) || '';
+    const words = (s && summary(s)) || '';
+    card.querySelector('.open').setAttribute('aria-label', `Scene ${i + 1}, ${nameOf(s?.type)}${words ? `: ${words}` : ''}`);
+    if (i === open) title.textContent = nameOf(s?.type);
   }
 
   /** One labelled input. `read` gives the value now, `write` stores a new one. */
@@ -76,7 +78,7 @@ export function createCards(list, on) {
   }
 
   /** The inputs of an object. `owner` is the object itself, `save` runs after each change to it. */
-  const inputs = (form, owner, save = () => {}) => form.map(f => {
+  const inputs = (form, owner, save = () => {}, show = form) => show.map(f => {
     const write = v => { put(owner, f.key, v); save(); };
     if (f.kind === 'group') {
       const inner = widen(f, owner[f.key]);
@@ -100,10 +102,10 @@ export function createCards(list, on) {
 
   function listField(f, owner, save, form) {
     const box = el('fieldset', { class: 'list', 'data-list': f.key }), values = Array.isArray(owner[f.key]) ? owner[f.key] : [];
-    const again = focus => { save(); touched(); draw(); focus(list.querySelectorAll(`[data-list="${f.key}"]`)[place]); };
+    const again = focus => { save(); touched(); draw(); focus(body.querySelectorAll(`[data-list="${f.key}"]`)[place]); };
     let place = 0;                                                       // which of the card's lists with this name this is
-    const remember = () => { place = [...list.querySelectorAll(`[data-list="${f.key}"]`)].indexOf(box); };
-    box.append(el('legend', {}, f.label), ...values.map((v, i) => {
+    const remember = () => { place = [...body.querySelectorAll(`[data-list="${f.key}"]`)].indexOf(box); };
+    box.append(el('legend', {}, f.label), ...values.slice(0, 50).map((v, i) => {          // a list far too long is mended in the JSON tab
       const name = `${f.one[0].toUpperCase()}${f.one.slice(1)} ${i + 1}`, set = x => { values[i] = x; save(); };
       const inner = f.item.kind === 'group' && widen(f.item, v);
       if (f.item.kind === 'cells') return cellsRow(f, owner, values, i, name, form, save, remember, again);
@@ -119,61 +121,54 @@ export function createCards(list, on) {
 
   /** The voice of a scene: record, play, remove. */
   function voiceRow(i) {
-    const has = on.voice(i), button = (what, text) => el('button', { type: 'button', 'data-voice': what, onclick: () => { on.speak(i, what); if (what === 'remove') { draw(); list.querySelector('[data-voice=record]')?.focus(); } } }, text);
+    const has = on.voice(i), button = (what, text) => el('button', { type: 'button', 'data-voice': what, onclick: () => { on.speak(i, what); if (what === 'remove') { draw(); body.querySelector('[data-voice=record]')?.focus(); } } }, text);
     return el('div', { class: 'field voice', role: 'group', 'aria-label': 'Your voice' }, el('span', {}, 'Your voice'),
       el('div', { class: 'row' }, button('record', has === 'here' ? 'Record again' : 'Record voice'), has === 'here' && button('play', 'Play'), has && button('remove', 'Remove voice')),
       el('small', { class: has === 'missing' ? 'wrong' : undefined }, has === 'missing' ? 'This scene has a voice, but it is not in this browser. Record it again, or remove it.' : has ? 'The scene is as long as your recording.' : 'Read the caption line yourself. The scene then lasts as long as you speak.'));
   }
 
-  /** Fill the open card's form. */
+  /** Fill the sheet: what the scene cannot do without, and what it already has. The rest waits under More. */
   function draw() {
     checks = [];
-    cards().forEach((card, i) => {
-      const body = card.querySelector('.body'), is = i === open, s = scenes()[i];
-      card.classList.toggle('on', is); body.hidden = !is;
-      card.querySelector('.open').setAttribute('aria-expanded', String(is));
-      if (!is) { body.replaceChildren(); return; }
-      const form = formOf(s?.type);
-      body.replaceChildren(...(form.length ? [...inputs(form, s), voiceRow(i)] : [el('p', {}, 'This scene has a type the kit does not know. Fix it in the JSON tab, or delete it.')]));
-    });
-    recheck();
+    const s = scenes()[open], i = open;
+    sheet.hidden = !s;
+    cards().forEach((card, n) => { card.classList.toggle('on', n === i); if (n === i) card.querySelector('.open').setAttribute('aria-current', 'true'); else card.querySelector('.open').removeAttribute('aria-current'); });
+    if (!s) { body.replaceChildren(); tools.replaceChildren(); return; }
+    const last = scenes().length - 1, move = (by, name) => () => { open = on.move(i, by); on.moved(open); render(); focusTool(name); };
+    tools.replaceChildren(
+      tool('up', 'Move earlier', move(-1, 'up'), i === 0), tool('down', 'Move later', move(1, 'down'), i === last),
+      tool('copy', 'Copy', () => { scenes().splice(i + 1, 0, structuredClone(s)); open = i + 1; render(); on.moved(open); focusTool('copy'); }),
+      tool('delete', 'Delete', () => { scenes().splice(i, 1); open = Math.min(i, scenes().length - 1); render(); on.moved(open); on.removed(s, i); }));
+    const form = formOf(s.type), first = form.filter(f => f.required || (s[f.key] !== undefined && !['sec', 'shatter', 'voice'].includes(f.key))), rest = form.filter(f => !first.includes(f));
+    const more = el('details', { class: 'extra', open: all, ontoggle: e => { all = e.target.open; } }, el('summary', {}, 'More'), el('div', {}, ...inputs(form, s, undefined, rest), voiceRow(i)));
+    body.replaceChildren(...(form.length ? [...inputs(form, s, undefined, first), more] : [el('p', {}, 'This scene has a type the kit does not know. Fix it in the JSON tab, or delete it.')]));
+    label(i); recheck();
   }
 
-  function tool(name, i, text, run, disabled = false) {
-    return el('button', { type: 'button', 'data-do': name, disabled, title: text, 'aria-label': `${text} scene ${i + 1}`, onclick: run }, icon(name), el('span', {}, text));
+  function tool(name, text, run, disabled = false) {
+    return el('button', { type: 'button', 'data-do': name, disabled, title: text, 'aria-label': `${text} scene ${open + 1}`, onclick: run }, icon(name));
   }
-  const focusTool = (i, name) => { const all = cards()[i]; const b = all?.querySelector(`[data-do="${name}"]`); (b && !b.disabled ? b : all?.querySelector('.open'))?.focus(); };
+  const focusTool = name => { const b = tools.querySelector(`[data-do="${name}"]`); (b && !b.disabled ? b : cards()[open]?.querySelector('.open'))?.focus(); };
 
   function render() {
-    if (open >= scenes().length) open = -1;
-    list.replaceChildren(...scenes().map((s, i) => {
-      const last = scenes().length - 1, move = (by, name) => () => { const to = on.move(i, by); if (open === i) open = to; else if (open === to) open = i; on.moved(open); render(); focusTool(to, name); };
-      return el('li', { class: 'card' },
-        el('div', { class: 'top' },
-          el('button', { type: 'button', class: 'open', 'aria-expanded': 'false', 'aria-controls': `scene${i}`, onclick: () => (open === i ? close() : show(i)) },
-            el('span', { class: 'n' }, String(i + 1)), el('span', { class: 'words' }, el('span', { class: 'kind' }), el('span', { class: 'main' }))),
-          el('div', { class: 'tools' },
-            tool('up', i, 'Move up', move(-1, 'up'), i === 0), tool('down', i, 'Move down', move(1, 'down'), i === last),
-            tool('copy', i, 'Copy', () => { scenes().splice(i + 1, 0, structuredClone(s)); open = i + 1; render(); on.moved(open); focusTool(open, 'copy'); }),
-            tool('delete', i, 'Delete', () => { scenes().splice(i, 1); if (open === i) open = -1; else if (open > i) open--; render(); on.moved(open); on.removed(s, i); }))),
-        el('div', { class: 'body', id: `scene${i}`, hidden: true }));
-    }));
+    open = Math.min(Math.max(open, 0), scenes().length - 1);
+    list.replaceChildren(...scenes().map((s, i) => el('li', { class: 'card' },
+      el('button', { type: 'button', class: 'open', onclick: () => show(i) }, el('canvas', { width: 90, height: 160, 'aria-hidden': 'true' }), el('span', { class: 'n' }, String(i + 1))))));
     scenes().forEach((_, i) => label(i));
     draw();
   }
-  function close() { open = -1; draw(); }
+  function close() { open = -1; }
   function show(i, { focus = false } = {}) {
     open = i; draw(); on.picked(i);
     const card = cards()[i];
     if (!card) return;
     if (focus) {
-      const first = matchMedia('(pointer:fine)').matches && card.querySelector('.body .pickphoto,.body input[type=text],.body textarea');
+      const first = matchMedia('(pointer:fine)').matches && body.querySelector('.pickphoto,input[type=text],textarea');
       (first || card.querySelector('.open')).focus({ preventScroll: true }); if (first) first.select?.();
     }
-    const y = card.getBoundingClientRect().top;
-    if (y < (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) || y > innerHeight * 0.5) card.scrollIntoView({ block: 'start' });
+    list.scrollTo({ left: card.offsetLeft - list.offsetLeft - (list.clientWidth - card.offsetWidth) / 2 });
   }
-  return { render, show, close, recheck, get open() { return open; }, focus: i => (cards()[i] ?? cards().at(-1))?.querySelector('.open').focus(),
+  return { render, show, close, recheck, pictures: () => cards().map(c => c.querySelector('canvas')), get open() { return open; }, focus: i => (cards()[i] ?? cards().at(-1))?.querySelector('.open').focus(),
     /** Point at the scene the preview is playing. */
     mark(i) { cards().forEach((c, n) => c.classList.toggle('now', n === i)); } };
 }

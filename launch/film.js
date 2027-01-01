@@ -209,7 +209,7 @@ function page(b) {
   // the camera leans in on the part that matters
   const aim = (at, z) => [at[0] + at[2] / 2, at[1] + at[3] / 2, z], all = [log.width / 2, log.height / 2, 1];
   const rects = Object.fromEntries(['gallery', 'type', 'typed'].map(x => [x, log.shots.find(y => y.step === x).at]));
-  const stops = [[53, all], [54.6, [log.width * pick(0.64, 0.42), log.height * pick(0.45, 0.55), 1.14]], [56, pick([707, 320, 1.24], [240, 400, 1])], [61.7, pick([880, 345, 1.22], [270, 200, 1.15])], [64, pick([900, 345, 1.26], [270, 200, 1.15])]];
+  const stops = [[53, all], [54.6, [log.width * pick(0.64, 0.42), log.height * pick(0.45, 0.55), 1.14]], [56, pick([800, 400, 1.1], [240, 400, 1])], [61.7, pick([840, 440, 1.2], [270, 200, 1.15])], [64, pick([840, 440, 1.24], [270, 200, 1.15])]];
   const j = stops.findLastIndex(a => a[0] <= b), p = eio(seg(b, stops[j][0], stops[j][0] + 1.3)), cam = (stops[j - 1]?.[1] ?? all).map((v, m) => lerp(v, stops[j][1][m], p));
   const [fx, fy, z] = [clamp(cam[0], log.width / 2 / cam[2], log.width - log.width / 2 / cam[2]), clamp(cam[1], log.height / 2 / cam[2], log.height - log.height / 2 / cam[2]), cam[2]];
   cx.save(); cx.beginPath(); cx.roundRect(box.x - bw / 2, box.y - bh / 2, bw, bh, 30);

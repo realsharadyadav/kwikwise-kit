@@ -21,8 +21,9 @@ const hasPicture = blob => new Promise(ok => {
 let latest = 0, player, t = 0, playing = true, last = 0, recorder = null, busy = false;
 let stopAt = null;                         // the preview rests here after showing the scene that is open
 
-const say = (msg, bad = false) => { if ($('status').textContent !== msg) $('status').textContent = msg; $('status').className = bad ? 'bad' : ''; };
-const setPlaying = on => { syncSound(on, true); playing = on; $('play').textContent = on ? 'Pause' : 'Play'; };
+/** `calm`: nothing to act on, so it is read aloud but not shown. */
+const say = (msg, bad = false, calm = false) => { if ($('status').textContent !== msg) $('status').textContent = msg; $('status').className = bad ? 'bad' : calm ? 'calm' : ''; };
+const setPlaying = on => { syncSound(on, true); playing = on; $('play').classList.toggle('playing', on); $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); };
 
 // The script. The JSON box holds it as text; `doc` is the same thing read, or null while the text is broken.
 let doc = null, broken = '';
@@ -62,6 +63,7 @@ function keep() {
   const { saved, lost } = store.save({ now: { text: json.value, edited }, before }, uploads);
   for (const [name, ok] of boxed) if (ok === false) lost.push(name);
   const kept = $('kept').textContent = !saved ? 'Not saved: this browser has no room. Download the JSON to keep it.' : lost.length ? `Words saved. No room here to save ${lost.join(', ')}.` : [...boxed.values()].includes(undefined) ? 'Saving…' : 'Saved in this browser';
+  $('kept').className = !saved || lost.length ? '' : 'calm';
   $('heard').textContent = !saved || lost.length ? kept : '';          // read aloud only when something was not kept
 }
 /** The person changed something: save it soon. */
@@ -94,23 +96,40 @@ async function update() {
   clearTimeout(typing); typing = null;
   const mine = ++latest;
   if (!doc) { say(broken, true); return; }
-  if (!doc.scenes.length) { player = null; canvas.getContext('2d').reset(); say('No scenes yet. Press + Add scene.'); return; }
+  if (!doc.scenes.length) { player = null; canvas.getContext('2d').reset(); say('No scenes yet. Press + to add one.'); return; }
   try {
     const script = structuredClone(doc), [photos, videos, spoken] = await Promise.all([loadPhotos(script, photoUrl), loadClips(script, clipUrl), loadTakes(script)]);
     if (mine !== latest) return;              // a newer edit is already on its way
     const next = createPlayer(canvas, script, { photos, clips: videos });
-    drawShape(script); player = next; sounds = spoken; spans = voiceSpans(next.scenes);
+    drawShape(script); player = next; drawn = JSON.stringify(doc); sounds = spoken; spans = voiceSpans(next.scenes);
     if (!playing && cards.open >= 0) { t = restAt(cards.open); } else if (stopAt !== null && cards.open >= 0) stopAt = endAt(cards.open);
     t = Math.min(t, player.dur - 0.01);
-    player.draw(t); cards.recheck(); lacking = '';
+    pictures(); player.draw(t); cards.recheck(); lacking = '';
     for (const s of player.scenes) if (showsPhoto(s) && player.missing.includes(s.src) && !/^(https?|data):/i.test(s.src)) gone.add(s.src);
     const at = player.scenes.findIndex((s, i) => (showsPhoto(s) && !photos.has(s.src)) || (s.type === 'clip' && !videos.has(i))), late = startProblem(script, videos), mute = player.scenes.findIndex(s => s.voice && !spoken.has(s.voice));
     if (at >= 0) {
       const what = player.scenes[at].type === 'clip' ? 'clip' : 'photo'; lacking = `Scene ${at + 1} needs a ${what}. Open it and press Choose ${what}.`; say(lacking);
     } else if (late) { lacking = late; say(late, true);
     } else if (mute >= 0) { lacking = `Scene ${mute + 1} has a voice that is not in this browser. Open it and press Record again, or Remove voice.`; say(lacking, true);
-    } else say(`${player.scenes.length} scenes, ${player.dur.toFixed(1)} s`);
+    } else say(`${player.scenes.length} scenes, ${player.dur.toFixed(1)} s`, false, true);
   } catch (e) { if (mine === latest) say(e.message, true); }
+}
+// The pictures on the strip: each scene at its rest, copied from the preview. Only what changed is drawn again.
+let drawn = '';                            // the script the player was made from
+const shown = new WeakMap();               // canvas → what it shows
+function pictures() {
+  if (!player || !doc || recorder || JSON.stringify(doc) !== drawn) return;
+  const { scenes, ...head } = doc;
+  cards.pictures().forEach((small, i) => {
+    const s = player.scenes[i], now = JSON.stringify([head, scenes[i], player.missing.includes(s?.src)]);
+    if (!s || shown.get(small) === now) return;
+    shown.set(small, now); small.height = 168; small.width = Math.round(168 * canvas.width / canvas.height);
+    const pen = small.getContext('2d');
+    if (s.type !== 'clip') { player.draw(restAt(i)); pen.drawImage(canvas, 0, 0, small.width, small.height); return; }
+    const x = small.width / 2;                // a clip would have to jump to its place first, so it gets a sign
+    pen.fillStyle = '#0c1419'; pen.fillRect(0, 0, small.width, 168); pen.fillStyle = '#f4f8fa'; pen.beginPath(); pen.moveTo(x - 14, 64); pen.lineTo(x + 20, 84); pen.lineTo(x - 14, 104); pen.fill();
+  });
+  player.draw(t);
 }
 const clipUrl = src => clips.get(src)?.url ?? (/^(https?|data):/i.test(src) ? src : 'data:,');
 /** Give the preview the shape of the video. */
@@ -127,17 +146,21 @@ function soon() { clearTimeout(typing); typing = setTimeout(update, 120); }
 function show(text) { json.value = text; readBox(); drawView(); t = 0; stopAt = null; setPlaying(true); return update(); }
 
 // Two views of one script
+const VIEWS = ['scenes', 'look', 'media', 'json'];
 let view = 'scenes';
-function drawView() {
-  for (const v of ['scenes', 'json']) { const on = v === view; $(`view-${v}`).hidden = !on; $(`tab-${v}`).setAttribute('aria-selected', String(on)); $(`tab-${v}`).tabIndex = on ? 0 : -1; }
-  $('trouble').hidden = Boolean(doc); $('visual').style.display = doc ? 'grid' : 'none';
+function drawTabs() {
+  for (const v of VIEWS) { const on = v === view; $(`view-${v}`).hidden = !on || (!doc && v !== 'json'); $(`tab-${v}`).setAttribute('aria-selected', String(on)); $(`tab-${v}`).tabIndex = on ? 0 : -1; }
+  $('trouble').hidden = Boolean(doc) || view === 'json'; $('strip').hidden = !doc || view === 'json';
   $('trouble').firstElementChild.textContent = `The scenes cannot be shown yet. Nothing you typed is lost. ${broken}`;
+}
+function drawView() {
+  drawTabs();
   if (!doc) return;
   const look = Object.hasOwn(LOOKS, doc.look ?? 'dark') ? doc.look ?? 'dark' : 'dark';
   for (const r of document.getElementsByName('look')) r.checked = r.value === look;
   for (const r of document.getElementsByName('size')) r.checked = r.value === (Object.hasOwn(SIZES, doc.size ?? '') ? doc.size : '9:16');
   drawAccent(); $('handle').value = typeof doc.handle === 'string' ? doc.handle : '';
-  cards.render();
+  cards.render(); pictures();
 }
 function drawAccent() {
   const own = doc.accent === undefined;
@@ -148,10 +171,10 @@ function setView(v, focus = false) { if (view === 'json') readBox(); view = v; d
 /** A card, or a picker above the cards, changed `doc`. */
 function changed() { json.value = pretty(doc); touch(); soon(); }
 
-const cards = createCards($('cards'), {
+const cards = createCards($('cards'), $('sheet'), {
   doc: () => doc, edited: changed, move: (i, by) => moveScene(doc, i, by), auto: i => { const s = player?.scenes[i]; return s && doc?.scenes[i]?.sec === undefined ? s.len : 0; },
   async moved(i) { json.value = pretty(doc); touch(); await update(); if (i >= 0) visit(i); else if (player && !playing) { t = restAt(player.scenes.findLastIndex(s => s.t0 <= t)); player.draw(t); } },
-  picked: visit, removed(scene, at) { deleted.push({ scene, at }); offerUndo(true); }, choose(i, kind) { fileFor = i; $(kind === 'clip' ? 'video' : 'file').click(); },
+  picked(i) { if (view !== 'scenes') { view = 'scenes'; drawTabs(); } visit(i); }, removed(scene, at) { deleted.push({ scene, at }); offerUndo(true); }, choose(i, kind) { fileFor = i; $(kind === 'clip' ? 'video' : 'file').click(); },
   voice: i => { const name = doc?.scenes[i]?.voice; return !name ? '' : takes.has(name) ? 'here' : 'missing'; },
   speak(i, what) { if (what === 'record') openBooth(i); else if (what === 'play') visit(i); else removeTake(doc.scenes[i]); },
 });
@@ -217,14 +240,14 @@ async function addSound(file) {
   await new Promise((ok, no) => { el.onloadedmetadata = ok; el.onerror = () => no(new Error('This browser cannot play that sound. Choose an MP3 file.')); });
   plug(el, mixer().music); mixer().ac.resume();
   sound = { el };
-  $('sound').textContent = 'Remove sound'; $('fit').hidden = false;
+  $('sound').querySelector('.name').textContent = 'Remove sound'; $('fit').hidden = false;
   t = 0; setPlaying(true);
   const length = Number.isFinite(el.duration) ? el.duration : 0;
   say(`Sound added (${length.toFixed(1)} s). ${player && length > player.dur + 0.5 ? `The video is ${player.dur.toFixed(1)} s, so the end is cut. Fit video to sound makes them equal.` : 'It will be in the recording.'}`);
 }
 function removeSound() {
   sound.el.pause(); URL.revokeObjectURL(sound.el.src); sound = null;
-  $('sound').textContent = 'Add sound'; $('fit').hidden = true; say('Sound removed.');
+  $('sound').querySelector('.name').textContent = 'Add sound'; $('fit').hidden = true; say('Sound removed.');
 }
 
 // Your voice: a take per scene. The script names it in "voice"; "speech" and "sec" hold its timing, so the captions need no sound file.
@@ -360,8 +383,11 @@ async function example(name) {
   return r.text();
 }
 
-$('tab-scenes').onclick = () => setView('scenes'); $('tab-json').onclick = () => setView('json');
-document.querySelector('[role=tablist]').onkeydown = e => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { e.preventDefault(); setView(e.key === 'Home' ? 'scenes' : e.key === 'End' ? 'json' : view === 'json' ? 'scenes' : 'json', true); } };
+for (const v of VIEWS) $(`tab-${v}`).onclick = () => setView(v);
+$('dock').onkeydown = e => {
+  const at = VIEWS.indexOf(view), to = { ArrowLeft: at + 3, ArrowUp: at + 3, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: 3 }[e.key];
+  if (to !== undefined) { e.preventDefault(); setView(VIEWS[to % 4], true); }
+};
 $('trouble').querySelector('button').onclick = () => { setView('json'); json.focus(); };
 json.oninput = () => { touch(); clearTimeout(typing); typing = setTimeout(() => { readBox(); update(); }, 250); };
 for (const r of document.getElementsByName('size')) r.onchange = () => { put(doc, 'size', r.value === '9:16' ? undefined : r.value); changed(); };
@@ -395,7 +421,7 @@ function openGallery(byHand = false) {
 function closeGallery() { choosing = ''; gallery.stop(); if (picking()) { document.documentElement.classList.remove('picking'); scrollTo(0, 0); } }
 $('templates').onclick = () => { openGallery(true); $('galleryh').focus({ preventScroll: true }); };
 $('unpick').onclick = () => { closeGallery(); $('templates').focus(); };
-$('fresh').onclick = $('blank').onclick = async () => {
+$('blank').onclick = async () => {
   await replace(pretty(structuredClone(FRESH)));
   cards.show(0, { focus: true });
   if (before) toast('Started fresh. Your last video is kept.', 'Bring it back', bringBack);
@@ -412,7 +438,7 @@ $('play').onclick = canvas.onclick = () => { if (!recorder) { stopAt = null; set
 const goTo = to => { if (!player || recorder) return; stopAt = null; setPlaying(false); t = Math.max(0, Math.min(to, player.dur - 0.01)); player.draw(t); };
 $('seek').oninput = e => goTo(e.target.value * player?.dur);
 $('seek').onkeydown = e => { const by = { ArrowLeft: -0.5, ArrowDown: -0.5, ArrowRight: 0.5, ArrowUp: 0.5 }[e.key]; if (by) { e.preventDefault(); goTo(t + by); } };      // the slider's own step is too small for a key
-$('bigger').onclick = () => { const on = document.querySelector('.stage').classList.toggle('big'); $('bigger').textContent = on ? 'Smaller' : 'Bigger'; $('bigger').setAttribute('aria-pressed', String(on)); };
+$('bigger').onclick = () => { const on = document.querySelector('.stage').classList.toggle('big'); $('bigger').setAttribute('aria-pressed', String(on)); };
 $('speak').onclick = () => openBooth(cards.open);
 $('fit').onclick = () => { try { fitToSound(); } catch (e) { say(e.message, true); } };
 $('sound').onclick = () => (sound ? removeSound() : $('audio').click());

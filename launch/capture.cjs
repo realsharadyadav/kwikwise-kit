@@ -20,9 +20,9 @@ const WORDS = [['Write your first question here', 'Which planet is the hottest?'
     await shot('gallery', { at: await box(tile) });
     await tile.click(); await page.waitForTimeout(700);
     await page.locator('#cards .card').nth(1).locator('button').first().click(); await page.waitForTimeout(700);
-    const field = text => page.evaluateHandle(t => [...document.querySelectorAll('.card.on .body input, .card.on .body textarea')].find(e => e.value === t), text);
+    const field = text => page.evaluateHandle(t => [...document.querySelectorAll('#sheet .body input, #sheet .body textarea')].find(e => e.value === t), text);
     const first = (await field(WORDS[0][0])).asElement();
-    await first.scrollIntoViewIfNeeded(); await page.evaluate(() => { const c = document.querySelector('.card.on'); scrollBy(0, c.getBoundingClientRect().top - (innerWidth < 700 ? innerHeight * 0.52 : 24)); });
+    await first.scrollIntoViewIfNeeded(); await page.evaluate(() => { const c = document.querySelector('#sheet'); scrollBy(0, c.getBoundingClientRect().top - (innerWidth < 700 ? innerHeight * 0.52 : 24)); });
     await page.waitForTimeout(500);
     await page.evaluate(() => { document.documentElement.style.caretColor = 'transparent'; });
     const words = WORDS.map(w => w[0]);
@@ -32,7 +32,7 @@ const WORDS = [['Write your first question here', 'Which planet is the hottest?'
       await shot('type', { at: await box(el), words: [...words] });
       for (let k = 1; k <= now.length; k++) { await page.keyboard.type(now[k - 1]); words[i] = now.slice(0, k); await page.waitForTimeout(40); await shot('type', { at: await box(el), words: [...words] }); }
     }
-    await page.evaluate(() => document.activeElement.blur());
+    await page.evaluate(() => { document.activeElement.blur(); scrollTo(0, 0); }); await page.waitForTimeout(300);
     await shot('typed', { words: [...words], at: await box(page.locator('#record')) });
     const saved = page.waitForEvent('download', { timeout: 60000 });
     await page.locator('#record').click(); await page.waitForTimeout(3000);

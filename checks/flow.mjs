@@ -16,7 +16,7 @@ export default async function flow(kit, { ok, dir, ffmpeg, note }) {
   await until(`document.querySelectorAll('.tiles canvas.drawn').length > 2`, 'template pictures'); ok(true, 'template pictures are drawn');
   await click('[data-template=t-countdown]');
   await until(`!document.documentElement.classList.contains('picking') && /^\\d+ scenes/.test(document.getElementById('status').textContent)`, 'the template to open'); ok(true, `a template opens: ${await status()}`);
-  await kit.type('.card.on .body input[type=text], .card.on .body textarea', 'My own words');
+  await kit.type('#sheet .body input[type=text], #sheet .body textarea', 'My own words');
   ok(JSON.stringify(await doc()).includes('My own words'), 'typing changes the script');
 
   const before = (await doc()).scenes.length;
