@@ -1,4 +1,4 @@
-// node launch/render.cjs out.mp4 [tall]   draws the film in four browsers at once, adds the music. Needs `npm run dev`, Playwright, ffmpeg and launch/ui.
+// node launch/render.cjs out.mp4 [tall]   draws the film in four browsers at once, adds the voice and the music. Needs `npm run dev`, Playwright, ffmpeg and launch/ui.
 const { chromium } = require('playwright'), { execFileSync, spawn } = require('node:child_process'), { mkdtempSync, rmSync, writeFileSync } = require('node:fs'), os = require('node:os'), path = require('node:path');
 const FPS = 60, PARTS = 4, [out, tall] = process.argv.slice(2), dir = mkdtempSync(path.join(os.tmpdir(), 'film-'));
 async function part(n) {

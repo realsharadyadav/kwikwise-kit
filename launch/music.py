@@ -1,14 +1,16 @@
-"""The sound of the film, made from nothing but sums. python3 launch/music.py out.wav  (needs numpy)"""
-import sys, wave
+"""The sound of the film. The music is made from nothing but sums; the voice is read from launch/voice/ (see voice.py).
+python3 launch/music.py out.wav  (needs numpy)"""
+import os, sys, wave
 import numpy as np
-SR, BEAT, DUR = 48000, 0.5, 46.0
+SR, BEAT, INTRO = 48000, 0.5, 28.0                                  # INTRO as in intro.js; beat 0 is where it ends
+DUR = INTRO + 46.0
 N = int(SR * DUR); rng = np.random.default_rng(7)
 drums, music, fx = (np.zeros((N + SR * 4, 2)) for _ in range(3))
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)
 T = lambda d: np.arange(int(SR * d)) / SR
 
 def put(bus, x, beat, vol=1.0, pan=0.0):
-    i = int(beat * BEAT * SR)
+    i = int(round((INTRO + beat * BEAT) * SR))
     if i >= N: return
     x = x if x.ndim == 2 else np.stack([x * np.cos((pan + 1) * np.pi / 4), x * np.sin((pan + 1) * np.pi / 4)], 1) * 1.2
     x = x[:len(bus) - i]; bus[i:i + len(x)] += x * vol
@@ -85,9 +87,25 @@ for i, b in enumerate(np.linspace(29, 30.3, 18)): put(fx, click(i), b, 0.3)
 for b in (53.9, 63.6, 64.5, 70.4): put(fx, click(1), b, 0.9); put(fx, click(4), b + 0.14, 0.5)
 for b in (11.6, 13.6, 15.6, 17.6, 19.6, 27.5, 40.6, 42.6, 44.6, 46.6, 49.3, 53.7, 57.3, 61, 73.4, 81.5): put(fx, whoosh(), b, 0.5, 0.3)
 for i, m in enumerate((77, 84)): put(fx, bell(m), 72 + i * 0.25, 0.32); put(fx, bell(m + 3), 50.7 + i * 0.2, 0.14)
+# the demo at the start: soft, warm, room for the voice. Here time is in seconds.
+at = lambda s: (s - INTRO) / BEAT
+for bar in range(14):
+    ch, root, b0 = CHORDS[bar % 4], ROOTS[bar % 4], bar * 4 - 56
+    put(music, chord([n + 12 for n in ch], 2.1, 700, 2.5), b0, 0.16)
+    for q, n in enumerate((0, 2, 1, 3, 2, 1, 3, 2)): put(music, bell(ch[n] + 12, 0.7), b0 + q / 2, 0.15, 0.4 * (-1) ** q)
+    if bar > 2:
+        for b in (0, 2): put(drums, band(kick(), 0, 900), b0 + b, 0.3); put(drums, hat(0.02), b0 + b + 1, 0.1, 0.2)
+        put(music, edge(saw(hz(root + 12), 0.5, 300)), b0, 0.4)
+for s in (5.0, 5.32, 5.64, 7.05, 10.05, 16.65): put(fx, bell(89, 0.6), at(s), 0.22)
+for s in (9.05, 11.45, 13.28, 19.12): put(fx, click(1), at(s), 1.0); put(fx, click(4), at(s + 0.07), 0.6)
+for i, s in enumerate([*np.linspace(11.7, 13, 10), *np.linspace(13.35, 14.5, 10)]): put(fx, click(i * 5 % 7), at(s), 0.4)
+for s in (3.1, 6.6, 9.55, 20.4, 23.4, 25.3): put(fx, whoosh(), at(s), 0.35)
+for i, m in enumerate((77, 81, 84, 89)): put(fx, bell(m, 1.6), at(20.9 + i * 0.09), 0.4)
+for i, m in enumerate((84, 86, 89)): put(fx, bell(m, 0.8), at(24.45 + i * 0.12), 0.25)
+put(fx, riser(3), at(26.5), 0.4)
 # the kick pushes the music down for a moment
 duck = np.ones(len(music)); dip = 1 - 0.72 * np.exp(-T(0.45) / 0.11)
-for b in kicks: i = int(b * BEAT * SR); duck[i:i + len(dip)] = np.minimum(duck[i:i + len(dip)], dip[:len(duck) - i])
+for b in kicks: i = int((INTRO + b * BEAT) * SR); duck[i:i + len(dip)] = np.minimum(duck[i:i + len(dip)], dip[:len(duck) - i])
 music *= duck[:, None]
 # a small room
 ir = np.stack([band(noise(1.1), 300, 6500) * np.exp(-T(1.1) / 0.28) for _ in (0, 1)], 1); size = 1 << int(np.ceil(np.log2(len(music) + len(ir))))
@@ -95,6 +113,18 @@ send = music * 0.6 + fx * 0.3 + drums * 0.05
 wet = np.stack([np.fft.irfft(np.fft.rfft(send[:, c], size) * np.fft.rfft(ir[:, c], size), size)[:len(music)] for c in (0, 1)], 1)
 mix = drums * 0.9 + music * 0.95 + fx * 0.7 + wet * 0.03
 mix = mix[:N]; mix = np.tanh(mix / np.percentile(np.abs(mix), 99.7) * 0.95)
+# the voice, in front of the music
+VOICE = {'ask': 0.5, 'easy': 3.3, 'one': 7.05, 'two': 10.1, 'live': 13.8, 'three': 16.75, 'done': 20.75, 'send': 23.7, 'free': 25.55}
+said = np.zeros(N)
+for name, s in VOICE.items():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voice', name + '.wav')
+    if not os.path.exists(path): print(f'no voice for "{name}": the film is made without it'); continue
+    with wave.open(path) as w: x = np.frombuffer(w.readframes(w.getnframes()), '<i2') / 32768; rate = w.getframerate()
+    x = np.interp(np.arange(int(len(x) * SR / rate)) * rate / SR, np.arange(len(x)), x); x = band(x, 90, 9500); x = np.tanh(x / np.sqrt(np.mean(x ** 2)) * 0.2 * 1.3) / 1.3
+    i = int(s * SR); said[i:i + len(x)] += x[:N - i]
+near = np.convolve(np.abs(said) > 0.004, np.ones(SR // 400), 'same')[::SR // 400] > 0; near = np.convolve(near, np.ones(100) / 100, 'same')
+room = np.interp(np.arange(N), np.arange(len(near)) * (SR // 400), near); start = int(INTRO * SR)
+mix[:start] *= 0.5; mix *= (1 - 0.5 * np.clip(room * 2, 0, 1))[:, None]; mix += said[:, None] * 1.25
 tail = int(SR * 1.2); mix[-tail:] *= np.linspace(1, 0, tail)[:, None] ** 1.5
 with wave.open(sys.argv[1], 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix / np.abs(mix).max() * 0.92 * 32767).astype('<i2').tobytes())

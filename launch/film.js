@@ -4,13 +4,15 @@ import { clamp, lerp, seg, eo, eio, hash, pop, shake, odometer, swarm, particles
 import { createPlayer, loadPhotos } from '../src/player.js';
 import { sizeOf } from '../src/script.js';
 import { TYPES, CUTS } from './scenes.js';
+import { createIntro, INTRO } from './intro.js';
 
-export const BEAT = 0.5, BEATS = 92, DUR = BEATS * BEAT;
+export const BEAT = 0.5, BEATS = 92, DUR = INTRO + BEATS * BEAT;
 const V = new URLSearchParams(location.search).has('tall'), W = V ? 1080 : 1920, H = V ? 1920 : 1080;
 const INK = '#F4F8FA', DIM = '#8197A4', DARK = '#0C1419', FIRE = '#FF5A2E', PAPER = '#DBE7EE', COAL = '#0C1419';
 const BIG = '"Film Black"', MONO = '"Film Mono"';
 const canvas = document.querySelector('canvas'); canvas.width = W; canvas.height = H;
 const cx = canvas.getContext('2d');
+const HINDI = 'U+0900-097F, U+200C-200D, U+20B9, U+25CC';
 const pick = (wide, tall) => (V ? tall : wide);
 
 // ---------- small tools ----------
@@ -87,9 +89,13 @@ function kit(name, doc, t, width) {
   p.play.draw(Math.min(t, p.play.dur - 0.16));                 // stop before the kit's own exit
   return p.c;
 }
+let intro;
 export async function ready() {
-  const face = (name, file) => new FontFace(name, `url(fonts/${file}.woff2)`, { weight: '100 900' }).load().then(f => document.fonts.add(f));
-  await Promise.all([face('Film Black', 'archivo-black'), face('Arial Black', 'archivo-black'), face('Film Mono', 'martian-mono')]);
+  const face = (name, file, unicodeRange = 'U+0-10FFFF') => new FontFace(name, `url(fonts/${file}.woff2)`, { weight: '100 900', unicodeRange }).load().then(f => document.fonts.add(f));
+  await Promise.all([face('Film Black', 'archivo-black'), face('Arial Black', 'archivo-black'), face('Film Mono', 'martian-mono'),
+    face('Film Hindi', 'baloo-2-latin'), ...['Film Hindi', 'Arial Black', 'Menlo'].map(f => face(f, 'baloo-2-devanagari', HINDI))]);          // the kit's own fonts, with Hindi letters added
+  const open = async name => (await fetch(`../examples/${name}.json`)).json(), [quiz, day, tips, chat] = await Promise.all(['t-quiz', 't-countdown', 't-tips', 't-chat'].map(open));
+  intro = createIntro({ cx, W, H, V, kit, docs: { quiz, day, tips, chat } });
   photos = await loadPhotos({ scenes: [{ type: 'photo', src: 'sea.svg' }] }, s => `../examples/${s}`);
   clipArt = document.createElement('canvas'); clipArt.width = 540; clipArt.height = 960; Object.assign(clipArt, { videoWidth: 540, videoHeight: 960 });
   const ui = V ? 'ui/tall' : 'ui/wide'; log = await (await fetch(`${ui}/log.json`)).json();
@@ -296,8 +302,10 @@ function ending(b) {
   text(pick('Every video in this film was drawn by the kit.', 'Every video here was drawn by the kit.'), W / 2, H - pick(80, 260), pick(24, 28), DIM, { font: MONO, align: 'center', alpha: seg(t, 2.7, 3.1) });
 }
 
-export async function frame(t) {
-  const b = t / BEAT + 1e-6; cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
+export async function frame(now) {
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
+  if (now < INTRO - 1e-6) { intro(now); if (now > INTRO - 0.4) flood(DARK, W / 2, H / 2, seg(now, INTRO - 0.4, INTRO)); return; }
+  const t = now - INTRO, b = t / BEAT + 1e-6;
   if (b >= 28 && b < 36) {                                        // the clip inside the wall is a kit video too
     const c = kit('inner', TYPES[1].doc, 0.5 + (b - 28) * 0.5, 540); clipArt.getContext('2d').drawImage(c, 0, 0);
   }

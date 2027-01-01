@@ -26,4 +26,8 @@ SOFTWARE.
 
 ## Fonts of the launch film
 
-`launch/fonts/archivo-black.woff2` is Archivo Black, Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack). `launch/fonts/martian-mono.woff2` is Martian Mono, Copyright 2021 The Martian Mono Project Authors (https://github.com/evilmartians/mono). Both are under the SIL Open Font License 1.1: see `launch/fonts/`. The kit itself does not use them.
+`launch/fonts/archivo-black.woff2` is Archivo Black, Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack). `launch/fonts/martian-mono.woff2` is Martian Mono, Copyright 2021 The Martian Mono Project Authors (https://github.com/evilmartians/mono). `launch/fonts/baloo-2-*.woff2` is Baloo 2, Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2). All are under the SIL Open Font License 1.1: see `launch/fonts/`. The kit itself does not use them.
+
+## Voice of the launch film
+
+The Hindi voice is made with the Piper voice `hi_IN-rohan-medium`, trained on the Indic TTS database of IIT Madras. COPYRIGHT 2016 TTS Consortium, TDIL, Meity represented by Hema A Murthy & S Umesh, DEPARTMENT OF Computer Science and Engineering and Electrical Engineering, IIT Madras. ALL RIGHTS RESERVED. Neither the voice model nor the recordings are in this repository.
