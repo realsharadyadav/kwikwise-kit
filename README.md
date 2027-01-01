@@ -18,6 +18,8 @@
 
 Each scene is a card. Open one to change its words, its caption line and its seconds, or to move, copy or delete it. A deleted scene comes back with **Undo**. Shape, look, colour and the name on top are above the cards.
 
+The page is light or dark like your system. The button at the top right changes it, and your choice is remembered. This is only the page: the look of your video stays as it is.
+
 **Your work is kept in your browser** if you reload or come back later. Nothing is uploaded. If the browser has no room for a big photo or clip, the page names the file it could not keep. **Templates** brings the first page back. When you open another video, the one you were working on stays behind **Bring back my last video**.
 
 **Photos and sound:** a photo scene has its own **Choose photo** button. **Add sound** plays your music, or one long voice file, and records it into the video. **Fit video to sound** then stretches the scenes so both end together; the sound is not kept after a reload. An image address works only if its site allows other pages to use it.

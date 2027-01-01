@@ -34,6 +34,15 @@ const needDoc = () => { readBox(); if (!doc) throw new Error(broken); return doc
 // Saved work and photos. Both stay in this browser.
 let storage = null;
 try { storage = window.localStorage; } catch { /* blocked: everything works, nothing is kept */ }
+// Light or dark. The script in index.html set it before the first paint; the system decides until the person does.
+const root = document.documentElement, night = matchMedia('(prefers-color-scheme:dark)'), THEME = 'kwikwise-kit:theme';
+const setTheme = mode => { root.dataset.theme = mode; $('theme').setAttribute('aria-checked', String(mode === 'dark')); };
+let chosen = false;
+try { chosen = Boolean(storage?.getItem(THEME)); } catch { /* blocked */ }
+setTheme(root.dataset.theme);
+$('theme').onclick = () => { chosen = true; setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'); try { storage?.setItem(THEME, root.dataset.theme); } catch { /* no room: it holds until the page closes */ } };
+night.addEventListener('change', () => { if (!chosen) setTheme(night.matches ? 'dark' : 'light'); });
+
 const store = createStore(storage), stored = store.load(), uploads = stored.photos;       // uploads: name → data URL
 let before = stored.before, edited = false, shared = false, saving;
 const clips = new Map(), box = clipBox(), boxed = new Map();      // clips: name → { file, url }; boxed: name → is it kept in this browser? (undefined while saving)
