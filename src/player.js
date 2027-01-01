@@ -59,7 +59,109 @@ function sweep(cx, k, colors) {
   });
 }
 
+/** Where a framed photo sits; captions start near y 1450. */
+const photoBox = s => (s.sub && s.words.length ? { cy: s.title ? 850 : 790, maxH: 740 } : { cy: 920 - (s.sub ? 40 : 0) - (s.title ? 0 : 60), maxH: s.sub ? 820 : 920 });
+
 const DRAW = {
+  chat(cx, s, t, art) {
+    const inn = eo(seg(t, 0, 0.35)), k = Math.min(1, 1000 / art.height), each = Math.min(1.1, (s.len - 1) / s.messages.length);
+    cx.save(); cx.globalAlpha *= inn;
+    panel(cx, 60, 270, 960, 150, { r: 44, shadow: 30 });
+    cx.fillStyle = look.accent; cx.beginPath(); cx.arc(150, 345, 46, 0, 7); cx.fill();
+    txt(cx, [...s.name][0].toUpperCase(), 150, 347, 46, '#FFFFFF');
+    txt(cx, s.name, 225, 345, 50, look.ink, { align: 'left', max: 740 });
+    cx.restore();
+    cx.save(); cx.translate(W / 2, 460); cx.scale(k, k); cx.translate(-W / 2, 0);
+    art.bubbles.forEach((b, i) => {
+      const at = 0.35 + i * each, mine = s.messages[i].from === 'me', x = mine ? 1020 - b.w : 60, wait = mine ? 0 : Math.min(0.5, each * 0.5);
+      if (t < at) return;
+      if (t < at + wait) {                                             // "typing…" before their reply
+        panel(cx, 60, b.y, 170, 92, { r: 40, shadow: 20 });
+        for (let d = 0; d < 3; d++) { cx.fillStyle = look.dim; cx.beginPath(); cx.arc(108 + d * 37, b.y + 46 - Math.max(0, Math.sin(t * 9 - d)) * 12, 10, 0, 7); cx.fill(); }
+        return;
+      }
+      const p = pop(t - at - wait, 2.4, 9);
+      cx.save(); cx.translate(mine ? 1020 : 60, b.y + b.h); cx.scale(p, p); cx.translate(mine ? -1020 : -60, -b.y - b.h);
+      panel(cx, x, b.y, b.w, b.h, { r: 40, shadow: 20, ...(mine && { fill: look.accent, stroke: 'transparent' }) });
+      lines(cx, b.block, x + 42, b.y + b.h / 2, mine ? '#FFFFFF' : look.ink, { align: 'left' });
+      cx.restore();
+    });
+    cx.restore();
+  },
+  quiz(cx, s, t) {
+    const reveal = s.len * 0.66, left = clamp(1 - (t - 0.4) / (reveal - 0.4)), shown = t >= reveal;
+    lines(cx, fit(cx, s.question, 940, { px: 88, min: 44, maxLines: 3 }), W / 2, 400, look.ink, { alpha: seg(t, 0, 0.3) });
+    const gap = Math.min(165, 660 / s.options.length);
+    s.options.forEach((o, i) => {
+      const k = eo(seg(t, 0.25 + i * 0.1, 0.6 + i * 0.1)), y = 660 + i * gap, right = i + 1 === s.answer, hit = shown && right ? 1 + 0.05 * Math.max(0, 1 - (t - reveal) * 4) : 1;
+      cx.save(); cx.globalAlpha *= k * (shown && !right ? 0.35 : 1); cx.translate(W / 2 + (1 - k) * 220, y); cx.scale(hit, hit);
+      panel(cx, -470, -62, 940, 124, { r: 34, shadow: 26, ...(shown && right && { fill: look.good, stroke: 'transparent' }) });
+      const ink = shown && right ? (look === LOOKS.dark || look.glow ? '#0c1a10' : '#FFFFFF') : look.ink;
+      txt(cx, 'ABCD'[i], -405, 0, 50, shown && right ? ink : look.accent); txt(cx, o, -340, 0, 48, ink, { align: 'left', max: 760 });
+      cx.restore();
+    });
+    const y = 660 + (s.options.length - 1) * gap + 165;
+    if (shown) return;
+    cx.save(); cx.globalAlpha *= seg(t, 0.3, 0.6); cx.lineWidth = 14; cx.lineCap = 'round';
+    cx.strokeStyle = look.track; cx.beginPath(); cx.arc(W / 2, y, 58, 0, Math.PI * 2); cx.stroke();
+    cx.strokeStyle = look.accent; cx.beginPath(); cx.arc(W / 2, y, 58, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); cx.stroke();
+    txt(cx, String(Math.max(1, Math.ceil(left * Math.min(3, Math.ceil(reveal))))), W / 2, y + 2, 54, look.ink);
+    cx.restore();
+  },
+  versus(cx, s, t) {
+    if (s.title) heading(cx, s.title, 350, t);
+    const won = s.winner ? eo(seg(t, s.len * 0.62, s.len * 0.62 + 0.35)) : 0, rows = Math.max(s.left.points?.length || 0, s.right.points?.length || 0), h = 250 + rows * 130, top = 900 - h / 2;
+    ['left', 'right'].forEach((name, i) => {
+      const o = s[name], k = eo(seg(t, 0.1, 0.55)), best = s.winner === name, x = i ? 558 : 52;
+      cx.save(); cx.translate((i ? 1 : -1) * (1 - k) * 560, 0); cx.globalAlpha *= s.winner && !best ? 1 - won * 0.55 : 1;
+      const z = best ? 1 + won * 0.04 : 1; cx.translate(x + 235, top + h / 2); cx.scale(z, z); cx.translate(-235, -h / 2);
+      panel(cx, 0, 0, 470, h, { r: 44, shadow: 40 });
+      if (best && won) { cx.save(); cx.globalAlpha *= won; cx.strokeStyle = look.good; cx.lineWidth = 10; cx.beginPath(); cx.roundRect(0, 0, 470, h, 44); cx.stroke(); cx.restore(); }
+      lines(cx, fit(cx, o.name, 400, { px: 72, min: 34, maxLines: 2 }), 235, 120, i ? (look.hot === look.accent ? look.good : look.hot) : look.accent);
+      (o.points || []).forEach((p, j) => lines(cx, fit(cx, p, 410, { px: 40, min: 24, maxLines: 2 }), 235, 275 + j * 130, look.ink, { alpha: seg(t, 0.6 + j * 0.25, 0.85 + j * 0.25) }));
+      cx.restore();
+    });
+    const k = pop(t - 0.45) * (1 - won);
+    if (k > 0) { cx.save(); cx.translate(W / 2, top + 20); cx.scale(k, k); cx.fillStyle = look.ink; cx.beginPath(); cx.arc(0, 0, 74, 0, 7); cx.fill(); txt(cx, 'VS', 0, 2, 54, look.ground); cx.restore(); }
+  },
+  quote(cx, s, t) {
+    const block = fit(cx, s.text, 900, { px: 112, min: 50, maxLines: 6 }), total = block.lines.reduce((n, l) => n + l.split(' ').length, 0), pace = Math.min(0.28, (s.len - 1.2) / total), lh = block.px * 1.18, top = 860 - (block.lines.length - 1) * lh / 2;
+    const k = pop(t);
+    cx.save(); cx.translate(W / 2, top - block.px / 2 - 90); cx.scale(k, k); txt(cx, '\u201C', 0, 70, 280, look.accent); cx.restore();
+    cx.font = `${block.px}px ${FONT}`;
+    const space = cx.measureText(' ').width;
+    let n = 0;
+    block.lines.forEach((l, i) => {
+      cx.font = `${block.px}px ${FONT}`;
+      let x = W / 2 - cx.measureText(l).width / 2;
+      for (const w of l.split(' ')) {
+        cx.font = `${block.px}px ${FONT}`;
+        const wide = cx.measureText(w).width, p = eo(seg(t, 0.25 + n * pace, 0.55 + n * pace)); n++;
+        if (p > 0) txt(cx, w, x + wide / 2, top + i * lh + (1 - p) * 40, block.px, look.ink, { alpha: p });
+        x += wide + space;
+      }
+    });
+    if (s.by) txt(cx, `\u2014 ${s.by}`, W / 2, top + (block.lines.length - 1) * lh + block.px / 2 + 90, 48, look.accent, { font: MONO, alpha: seg(t, 0.4 + total * pace, 0.7 + total * pace), max: 900 });
+  },
+  photo(cx, s, t, art) {
+    if (s.frame === 'full') {
+      const k = 1 + 0.12 * clamp(t / s.len), w = W * k, h = H * k;
+      cx.drawImage(art.img, (W - w) / 2, (H - h) / 2, w, h);
+      for (const [y0, y1, a] of [[0, 360, 0.5], [H, 700, 0.85]]) {
+        const g = cx.createLinearGradient(0, y0, 0, y1);
+        g.addColorStop(0, `rgba(8,8,16,${a})`); g.addColorStop(1, 'rgba(8,8,16,0)');
+        cx.fillStyle = g; cx.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0));
+      }
+      const up = eo(seg(t, 0.15, 0.6)), lift = s.words.length ? 90 : 0;       // captions go below
+      if (s.title) lines(cx, fit(cx, s.title, 920, { px: 124, maxLines: 2 }), W / 2, 1210 - lift + (1 - up) * 80, '#FFFFFF', { alpha: up });
+      if (s.sub) lines(cx, fit(cx, s.sub, 920, { px: 46, min: 28, maxLines: 1, font: MONO }), W / 2, 1395 - lift, '#FFFFFF', { font: MONO, alpha: seg(t, 0.5, 0.8) });
+      return;
+    }
+    const { cy } = photoBox(s), turn = lerp(s.frame === 'phone' ? 1.2 : -1.2, 0, eo(seg(t, 0, 0.8))) + Math.sin(t * 1.3) * 0.1;
+    tilt(cx, art.img, W / 2, cy + Math.sin(t * 1.7) * 10, { ry: turn, scale: lerp(0.7, 1, eo(seg(t, 0, 0.6))) });
+    if (s.title) heading(cx, s.title, 330, t - 0.15);
+    if (s.sub) lines(cx, fit(cx, s.sub, 920, { px: 44, min: 26, maxLines: 1, font: MONO }), W / 2, cy + art.img.height / 2 + 25, look.accent, { font: MONO, alpha: seg(t, 0.6, 0.9) });
+  },
   swap(cx, s, t) {
     heading(cx, s.title, 330, t);
     const each = (s.len - 0.5) / s.swaps.length, i = clamp(Math.floor((t - 0.3) / each), 0, s.swaps.length - 1), at = t - 0.3 - i * each, word = s.swaps[i], c = hue(i + 1);
@@ -174,6 +276,42 @@ const DRAW = {
 
 /** Sprites are painted once, before the first frame. */
 const PREPARE = {
+  chat(s) {
+    const probe = document.createElement('canvas').getContext('2d');
+    let y = 0;
+    const bubbles = s.messages.map(m => {
+      const block = fit(probe, m.text, 640, { px: 48, min: 30, maxLines: 4 });
+      probe.font = `${block.px}px ${FONT}`;
+      const b = { block, y, w: Math.max(...block.lines.map(l => probe.measureText(l).width)) + 84, h: block.lines.length * block.px * 1.14 + 52 };
+      y += b.h + 28;
+      return b;
+    });
+    return { bubbles, height: y };
+  },
+  photo(s, photos) {
+    const photo = photos.get(s.src), iw = photo?.naturalWidth || 4, ih = photo?.naturalHeight || 5, { maxH } = photoBox(s);
+    const paint = (c, x, y, w, h, r) => {
+      c.save(); c.beginPath(); c.roundRect(x, y, w, h, r); c.clip();
+      const k = Math.max(w / iw, h / ih);
+      if (photo) c.drawImage(photo, x + (w - iw * k) / 2, y + (h - ih * k) / 2, iw * k, ih * k);
+      else {
+        c.fillStyle = look.card; c.fillRect(x, y, w, h); c.fillStyle = look.accent + '33'; c.fillRect(x, y, w, h);
+        txt(c, 'Add a photo', x + w / 2, y + h / 2 - 30, 60, look.ink, { max: w - 60 }); txt(c, s.src.slice(0, 40), x + w / 2, y + h / 2 + 40, 30, look.dim, { font: MONO, max: w - 60 });
+      }
+      c.restore();
+    };
+    if (s.frame === 'full') return { img: sprite(1215, 2160, (c, w, h) => paint(c, 0, 0, w, h, 0)) };
+    if (s.frame === 'phone') {
+      const h = maxH, w = Math.round(h * 0.49);
+      return { img: sprite(w + 80, h + 80, c => {
+        panel(c, 40, 40, w, h, { fill: '#14141C', stroke: 'rgba(255,255,255,.25)', r: 64, shadow: 36 });
+        paint(c, 54, 54, w - 28, h - 28, 52);
+        c.fillStyle = '#14141C'; c.beginPath(); c.roundRect(w / 2 + 40 - 55, 70, 110, 28, 14); c.fill();
+      }) };
+    }
+    const k = Math.min(860 / iw, (maxH - 28) / ih), w = Math.round(iw * k), h = Math.round(ih * k);
+    return { img: sprite(w + 108, h + 108, c => { panel(c, 40, 40, w + 28, h + 28, { r: 44, shadow: 36 }); paint(c, 54, 54, w, h, 32); }) };
+  },
   title(s) {
     const probe = document.createElement('canvas').getContext('2d'), block = fit(probe, s.text.toUpperCase(), 940, { px: 190, maxLines: 4 });
     const img = sprite(1000, Math.ceil(block.lines.length * block.px * 1.14 + 40), (c, w, h) => lines(c, block, w / 2, h / 2, l => (look.colors && l % 2 ? hue(l >> 1)[0] : look.ink)));
@@ -199,7 +337,26 @@ const PREPARE = {
   },
 };
 
-export function createPlayer(canvas, doc) {
+const loading = new Map();
+/** Load every photo in a script: Map of src → image. `resolve` turns a src into a URL. Photos that fail are left out. */
+export async function loadPhotos(doc, resolve = src => src) {
+  const found = new Map();
+  if (problems(doc).length) return found;
+  await Promise.all(doc.scenes.filter(s => s.type === 'photo').map(async ({ src }) => {
+    const url = resolve(src);
+    if (!loading.has(url)) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';                       // without it the canvas could not be recorded
+      img.src = url;
+      loading.set(url, img.decode().then(() => img));
+    }
+    try { found.set(src, await loading.get(url)); } catch { loading.delete(url); }
+  }));
+  return found;
+}
+
+/** `photos` comes from loadPhotos(). `missing` lists the ones a script names but that did not load. */
+export function createPlayer(canvas, doc, { photos = new Map() } = {}) {
   const wrong = problems(doc);
   if (wrong.length) throw new Error(wrong.join('\n'));
   const { scenes, dur } = timeline(doc), cx = canvas.getContext('2d');
@@ -208,17 +365,18 @@ export function createPlayer(canvas, doc) {
     ...(colors && { accent: colors[i % colors.length][0] }),
     ...(doc.accent && { accent: doc.accent, colors: colors?.map(c => [doc.accent, ...c.slice(1)]) }),
   });
-  const art = scenes.map((s, i) => { setLook(i); return PREPARE[s.type]?.(s); });
+  const art = scenes.map((s, i) => { setLook(i); return PREPARE[s.type]?.(s, photos); });
+  const missing = [...new Set(scenes.filter(s => s.type === 'photo' && !photos.has(s.src)).map(s => s.src))];
 
   function draw(time) {
     const t = clamp(time, 0, dur - 1e-6), i = Math.max(0, scenes.findLastIndex(s => s.t0 <= t)), s = scenes[i], local = t - s.t0;
     setLook(i);
     cx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-    const scene = () => DRAW[s.type](cx, s, local, art[i]);
+    const full = s.type === 'photo' && s.frame === 'full', scene = () => DRAW[s.type](cx, s, local, art[i]);
     if (colors) {
       pastel(cx, t, hue(i));
       cx.save();
-      if (!s.words.length) { cx.translate(W / 2, 960); cx.scale(1.04, 1.04); cx.translate(-W / 2, s.type === 'swap' ? -850 : -870); }   // no captions: use the room below
+      if (!s.words.length && !full) { cx.translate(W / 2, 960); cx.scale(1.04, 1.04); cx.translate(-W / 2, s.type === 'swap' ? -850 : -870); }   // no captions: use the room below
       shot(cx, local, s.len, scene, { push: 0.03 });
       cx.restore();
       const left = s.len - local;
@@ -229,9 +387,9 @@ export function createPlayer(canvas, doc) {
       shot(cx, local, s.len, scene);
     }
     if (s.words.length) captions(cx, s.words, local, { y: 1500 });
-    if (doc.handle) txt(cx, doc.handle, W / 2, 150, 34, look.dim, { font: MONO });
+    if (doc.handle) txt(cx, doc.handle, W / 2, 150, 34, full ? '#FFFFFF' : look.dim, { font: MONO });
     cx.fillStyle = look.track; cx.fillRect(0, H - 12, W, 12);
     cx.fillStyle = look.accent; cx.fillRect(0, H - 12, W * t / dur, 12);
   }
-  return { dur, scenes, draw };
+  return { dur, scenes, draw, missing };
 }

@@ -1,0 +1,12 @@
+{
+  "look": "dark",
+  "accent": "#F472B6",
+  "scenes": [
+    { "type": "title", "text": "Can you get both?", "sec": 2.2, "shatter": true },
+    { "type": "quiz", "question": "Which planet is the hottest?", "options": ["Mercury", "Venus", "Mars"], "answer": 2, "sec": 6 },
+    { "type": "card", "title": "Not the closest one", "sub": "its thick air traps the heat", "sec": 2.8 },
+    { "type": "quiz", "question": "Who has more bones?", "options": ["A newborn baby", "An adult"], "answer": 1, "sec": 6 },
+    { "type": "card", "title": "Bones join up", "sub": "an adult ends up with 206", "sec": 2.8 },
+    { "type": "end", "text": "How many did you get?", "sub": "tell me in the comments", "sec": 2.8 }
+  ]
+}

@@ -7,6 +7,8 @@ const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const listOf = (check, min, max) => v => Array.isArray(v) && v.length >= min && v.length <= max && v.every(check);
 
 const row = v => isText(v) || (v && isText(v.label));
+const message = v => v && ['me', 'them'].includes(v.from) && isText(v.text);
+const side = v => v && isText(v.name) && (v.points === undefined || listOf(isText, 1, 4)(v.points));
 const bar = v => v && isText(v.name) && isNum(v.value) && v.value >= 0;
 
 /** Scene types: field → [check, what it should be, required]. */
@@ -22,6 +24,12 @@ export const SCENES = {
   code: { file: [isText, 'text', true], code: [v => isText(v) || listOf(l => typeof l === 'string', 1, 200)(v), 'text or a list of lines', true],
     from: [isNum, 'a line number'], to: [isNum, 'a line number'], added: [listOf(isNum, 0, 200), 'a list of line numbers'] },
   swap: { title: [isText, 'text', true], swaps: [listOf(isText, 2, 4), 'a list of 2-4 words', true] },
+  photo: { src: [isText, 'an image file name or URL', true], title: [isText, 'text'], sub: [isText, 'text'],
+    frame: [v => ['card', 'full', 'phone'].includes(v), '"card", "full" or "phone"'] },
+  chat: { name: [isText, 'text', true], messages: [listOf(message, 1, 6), 'a list of 1-6 {from: "me" or "them", text}', true] },
+  quiz: { question: [isText, 'text', true], options: [listOf(isText, 2, 4), 'a list of 2-4 texts', true], answer: [v => Number.isInteger(v) && v >= 1, 'the number of the right option, starting at 1', true] },
+  versus: { title: [isText, 'text'], left: [side, '{name, points: 1-4 short texts}', true], right: [side, '{name, points: 1-4 short texts}', true], winner: [v => ['left', 'right'].includes(v), '"left" or "right"'] },
+  quote: { text: [isText, 'text', true], by: [isText, 'text'] },
   end: { text: [isText, 'text', true], sub: [isText, 'text'] },
 };
 
@@ -44,11 +52,15 @@ export function problems(doc) {
     }
     if (s.say !== undefined && typeof s.say !== 'string') out.push(`${at}: "say" must be text.`);
     if (s.sec !== undefined && !(isNum(s.sec) && s.sec >= 0.5 && s.sec <= 60)) out.push(`${at}: "sec" must be between 0.5 and 60.`);
+    if (s.type === 'quiz' && Array.isArray(s.options) && s.answer > s.options.length) out.push(`${at} (quiz): "answer" is ${s.answer}, but there are only ${s.options.length} options.`);
     if (s.type === 'code' && isNum(s.from) && isNum(s.to) && s.from > s.to) out.push(`${at} (code): "from" must not be after "to".`);
   });
   if (!out.length && timeline(doc).dur > MAX_SECONDS) out.push(`The video is longer than ${MAX_SECONDS} seconds.`);
   return out;
 }
+
+/** Seconds a scene needs to be read, when it has no "sec". */
+const needs = s => ({ photo: 3, versus: 4, quiz: 5.5, chat: 1.2 + 1.1 * (s.messages?.length || 0), quote: 1.6 + 0.3 * String(s.text).split(/\s+/).length }[s.type] || 2.4);
 
 /** Scenes with t0, len and timed caption words. Without "sec", a scene lasts as long as its line takes to say. */
 export function timeline(doc) {
@@ -56,7 +68,7 @@ export function timeline(doc) {
   const scenes = doc.scenes.map(s => {
     const said = (s.say || '').split(/\s+/).filter(Boolean);
     const weight = said.map(w => 2 + w.length), total = weight.reduce((a, b) => a + b, 0);
-    const len = s.sec ?? Math.max(2.4, total * 0.062 + 0.7);
+    const len = s.sec ?? Math.max(needs(s), total * 0.062 + 0.7);
     let at = 0.12;
     const words = said.map((w, i) => { const d = weight[i] / total * (len - 0.5), word = { w, t0: at, t1: at + d }; at += d; return word; });
     const scene = { ...s, t0, len, words };

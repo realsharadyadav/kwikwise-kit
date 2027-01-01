@@ -16,6 +16,11 @@ Scene types and their fields (? means optional):
 - terminal: lines (1-9 texts; one that starts with "$ " is typed out), title?
 - code: file, code (a list of lines), from?, to? (lines to light up), added? (new line numbers)
 - swap: title, swaps (2-4 short words); each word is typed into a script and the picture below changes with it
+- photo: src, title?, sub?, frame? ("card", "full" for the whole screen, or "phone" for an app screenshot). src is an image file name or URL the user gave you. Never invent a URL; if you have none, use "photo.jpg" and the user adds theirs
+- chat: name (who you talk to), messages (1-6 of {"from": "me" or "them", "text"}); bubbles pop in one by one
+- quiz: question, options (2-4 short texts), answer (the number of the right one, starting at 1); a countdown runs, then the answer lights up
+- versus: title?, left and right ({"name", "points": 1-4 short texts}), winner? ("left" or "right")
+- quote: text, by?; only real quotes get a name in "by"
 - end: text, sub?
 
 How to write it:

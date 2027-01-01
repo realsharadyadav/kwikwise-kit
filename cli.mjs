@@ -7,12 +7,12 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { extname, join, normalize, sep } from 'node:path';
+import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FPS, H, W, problems, timeline } from './src/script.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.gif': 'image/gif', '.png': 'image/png', '.md': 'text/plain' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.svg': 'image/svg+xml', '.md': 'text/plain' };
 const fail = msg => { console.error(msg); process.exit(1); };
 
 function serve(port) {
@@ -70,6 +70,12 @@ function readScript(file) {
   try { doc = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { fail(`Could not read ${file}: ${e.message}`); }
   const wrong = problems(doc);
   if (wrong.length) fail(`${file} has problems:\n  - ${wrong.join('\n  - ')}`);
+  for (const s of doc.scenes.filter(s => s.type === 'photo' && !/^(https?|data):/i.test(s.src))) {        // a file next to the script
+    const path = resolve(dirname(file), s.src), type = TYPES[extname(path).toLowerCase()];
+    if (!type?.startsWith('image/')) fail(`${s.src} is not an image this can read. Use PNG, JPG, WebP, AVIF, GIF or SVG.`);
+    if (!existsSync(path)) fail(`Photo not found: ${path}`);
+    s.src = `data:${type};base64,${readFileSync(path, 'base64')}`;
+  }
   return doc;
 }
 

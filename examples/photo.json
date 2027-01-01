@@ -1,0 +1,11 @@
+{
+  "look": "light",
+  "handle": "kwikwise-kit",
+  "scenes": [
+    { "type": "title", "text": "Now with your photos", "sec": 2.4 },
+    { "type": "photo", "src": "hills.svg", "title": "As a card", "sub": "it turns into place", "sec": 3 },
+    { "type": "photo", "src": "hills.svg", "frame": "full", "title": "Or full screen", "sub": "with a slow zoom", "sec": 3.2 },
+    { "type": "photo", "src": "screen.svg", "frame": "phone", "title": "Or in a phone", "sub": "for app screenshots", "sec": 3.2 },
+    { "type": "end", "text": "Press Add photo", "sub": "it stays in your browser", "sec": 2.6 }
+  ]
+}

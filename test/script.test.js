@@ -6,10 +6,12 @@ import { SCENES, problems, timeline } from '../src/script.js';
 const dir = new URL('../examples/', import.meta.url);
 const one = scene => ({ scenes: [scene] });
 
-for (const f of readdirSync(dir)) test(`example ${f} is valid`, () => assert.deepEqual(problems(JSON.parse(readFileSync(new URL(f, dir)))), []));
+const examples = readdirSync(dir).filter(f => f.endsWith('.json'));
+
+for (const f of examples) test(`example ${f} is valid`, () => assert.deepEqual(problems(JSON.parse(readFileSync(new URL(f, dir)))), []));
 
 test('the examples use every scene type', () => {
-  const used = new Set(readdirSync(dir).flatMap(f => JSON.parse(readFileSync(new URL(f, dir))).scenes.map(s => s.type)));
+  const used = new Set(examples.flatMap(f => JSON.parse(readFileSync(new URL(f, dir))).scenes.map(s => s.type)));
   assert.deepEqual(Object.keys(SCENES).filter(t => !used.has(t)), []);
 });
 
@@ -29,6 +31,8 @@ test('mistakes are named in plain words', () => {
   assert.match(problems(one({ type: 'number', label: 'x' }))[0], /needs "value"/);
   assert.match(problems(one({ type: 'bars', title: 'x', items: [{ name: 'a', value: -1 }, { name: 'b', value: 2 }] }))[0], /"items" must be/);
   assert.match(problems({ accent: 'red', ...one({ type: 'end', text: 'x' }) })[0], /accent/);
+  assert.match(problems(one({ type: 'quiz', question: 'x', options: ['a', 'b'], answer: 3 }))[0], /only 2 options/);
+  assert.match(problems(one({ type: 'photo', src: 'a.jpg', frame: 'round' }))[0], /"frame" must be/);
   assert.match(problems(one({ type: 'end', text: 'x', sec: 0 }))[0], /"sec"/);
   assert.match(problems({ scenes: Array(4).fill({ type: 'end', text: 'x', sec: 60 }) })[0], /longer than/);
 });

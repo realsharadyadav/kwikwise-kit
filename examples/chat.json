@@ -1,0 +1,10 @@
+{
+  "look": "light",
+  "scenes": [
+    { "type": "chat", "name": "Designer", "messages": [{ "from": "them", "text": "JPG or PNG?" }, { "from": "me", "text": "What is the difference?" }, { "from": "them", "text": "I will show you" }], "sec": 5 },
+    { "type": "versus", "title": "JPG or PNG?", "left": { "name": "JPG", "points": ["Smaller photos", "Loads quickly", "Loses some detail"] }, "right": { "name": "PNG", "points": ["Sharp text", "Clear background", "Bigger photos"] }, "sec": 4.5 },
+    { "type": "list", "title": "So use", "items": ["JPG for photos", "PNG for logos", "PNG for screenshots"], "sec": 3.2 },
+    { "type": "quote", "text": "Pick the file for the job.", "sec": 3 },
+    { "type": "end", "text": "Send it to a designer", "sub": "they will agree", "sec": 2.6 }
+  ]
+}

@@ -39,8 +39,10 @@ time { font:13px var(--mono); color:var(--dim) }
   <section>
     <div class="bar"><input type="text" id="topic" aria-label="Video topic" placeholder="Your topic, e.g. why planes avoid Tibet"><button id="prompt">Copy AI prompt</button></div>
     <p style="font-size:14px">Paste the prompt into any AI chat, then paste its reply here.</p>
-    <div class="bar"><select id="example" aria-label="Example" style="width:175px"><option value="launch">Example: launch</option><option value="moon">Example: fold paper to the moon</option><option value="birthday">Example: same birthday?</option><option value="product">Example: your app launch</option><option value="codetip">Example: code tip</option><option value="habit">Example: 10 minute habit (Hinglish)</option><option value="light">Example: light look (Hinglish)</option><option value="explainer">Example: explainer</option><option value="howto">Example: how-to</option></select>
-      <button id="share">Copy share link</button><button id="save">Download JSON</button><button id="record" class="main">Record video</button></div>
+    <div class="bar"><select id="example" aria-label="Example" style="width:175px"><option value="launch">Example: launch</option><option value="moon">Example: fold paper to the moon</option><option value="birthday">Example: same birthday?</option><option value="photo">Example: photos</option><option value="quiz">Example: quiz</option><option value="chat">Example: chat</option><option value="product">Example: your app launch</option><option value="codetip">Example: code tip</option><option value="habit">Example: 10 minute habit (Hinglish)</option><option value="light">Example: light look (Hinglish)</option><option value="explainer">Example: explainer</option><option value="howto">Example: how-to</option></select>
+      <select id="add" aria-label="Add scene" style="width:128px"><option value="">Add scene…</option></select><button id="photo">Add photo</button><button id="sound">Add sound</button>
+      <input type="file" id="file" accept="image/*" hidden><input type="file" id="audio" accept="audio/*" hidden></div>
+    <div class="bar"><button id="share">Copy share link</button><button id="save">Download JSON</button><button id="record" class="main">Record video</button></div>
     <textarea id="json" spellcheck="false" aria-label="Video script (JSON)"></textarea>
     <div id="status" role="status"></div>
   </section>
@@ -48,31 +50,102 @@ time { font:13px var(--mono); color:var(--dim) }
     <div class="play"><button id="play">Pause</button><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Seek"><time id="time"></time></div></section>
 </main>
 <script type="module">
-import { createPlayer } from './src/player.js';
+import { createPlayer, loadPhotos } from './src/player.js';
 const $ = id => document.getElementById(id), canvas = document.querySelector('canvas'), json = $('json');
-let player, t = 0, playing = true, last = 0, recorder = null;
+const uploads = new Map();                 // photos added here: name → data URL. They never leave the browser.
+let latest = 0, player, t = 0, playing = true, last = 0, recorder = null;
 
 const say = (msg, bad = false) => { $('status').textContent = msg; $('status').className = bad ? 'bad' : ''; };
-const setPlaying = on => { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; };
+const setPlaying = on => { syncSound(on, true); playing = on; $('play').textContent = on ? 'Pause' : 'Play'; };
 // AI replies often come wrapped in a ```json fence
 const read = () => JSON.parse(json.value.replace(/^\s*```\w*\s*\n/, '').replace(/\n\s*```\s*$/, ''));
 
-function update() {
+const photoUrl = src => uploads.get(src) ?? (/^(https?|data):/i.test(src) ? src : `examples/${src}`);
+async function update() {
+  const mine = ++latest;
   try {
-    player = createPlayer(canvas, read());
+    const doc = read(), photos = await loadPhotos(doc, photoUrl);
+    if (mine !== latest) return;              // a newer edit is already on its way
+    player = createPlayer(canvas, doc, { photos });
     t = Math.min(t, player.dur - 0.01);
     player.draw(t);
-    say(`${player.scenes.length} scenes, ${player.dur.toFixed(1)} s`);
+    if (player.missing.length) say(`Could not load ${player.missing.join(', ').slice(0, 120)}. Press Add photo to use your own.`, true);
+    else say(`${player.scenes.length} scenes, ${player.dur.toFixed(1)} s`);
   } catch (e) { say(e.message, true); }
 }
-function show(text) { json.value = text; t = 0; setPlaying(true); update(); }
+function show(text) { json.value = text; t = 0; setPlaying(true); return update(); }
+/** One scene per line, like the examples. */
+const pretty = ({ scenes, ...head }) => `{\n${Object.entries(head).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)},\n`).join('')}  "scenes": [\n${scenes.map(s => '    ' + JSON.stringify(s)).join(',\n')}\n  ]\n}\n`;
+const withUploads = doc => ({ ...doc, scenes: doc.scenes.map(s => (uploads.has(s.src) ? { ...s, src: uploads.get(s.src) } : s)) });
+
+/** Ready scenes for the "Add scene" menu. */
+const READY = {
+  title: { text: 'Say it big', shatter: true }, number: { kicker: 'did you know', value: 100, label: 'Your number' }, card: { title: 'One idea', sub: 'explain it in a line', tags: ['first', 'second'] },
+  quiz: { question: 'Your question?', options: ['First', 'Second', 'Third'], answer: 2 }, chat: { name: 'Friend', messages: [{ from: 'them', text: 'Hey!' }, { from: 'me', text: 'Hi, what is up?' }, { from: 'them', text: 'Look at this' }] },
+  versus: { title: 'Which one?', left: { name: 'This', points: ['Fast', 'Simple'] }, right: { name: 'That', points: ['Cheap', 'Strong'] }, winner: 'left' }, quote: { text: 'Write your line here.', by: 'You' },
+  list: { title: 'Three things', items: ['First', 'Second', 'Third'] }, steps: { title: 'How to', rows: [{ label: 'Open it', sub: 'start here' }, { label: 'Turn it on', toggle: true }] },
+  bars: { title: 'Compare', items: [{ name: 'A', value: 80 }, { name: 'B', value: 50 }], source: 'Illustration' }, chart: { data: [2, 4, 3, 6, 9], label: 'Going up', source: 'Illustration' },
+  swap: { title: 'Change a word', swaps: ['One', 'Two', 'Three'] }, terminal: { title: 'terminal', lines: ['$ echo hello', 'hello'] }, code: { file: 'hello.js', code: ["console.log('hello');"] }, end: { text: 'Follow for more', sub: '@you' },
+};
+for (const type of Object.keys(READY)) $('add').add(new Option(type, type));
+
+/** Put a scene before the closing one, and jump to it. */
+async function insert(doc, scene) {
+  if (!Array.isArray(doc.scenes)) throw new Error('The script needs a "scenes" list first.');
+  const at = scene.type !== 'end' && doc.scenes.at(-1)?.type === 'end' ? doc.scenes.length - 1 : doc.scenes.length;
+  doc.scenes.splice(at, 0, scene);
+  await jump(doc, at);
+}
+async function jump(doc, at) {
+  await show(pretty(doc));
+  if (player?.scenes[at]) { t = player.scenes[at].t0; syncSound(playing, true); }
+}
+
+// Sound: your file plays with the preview and goes into the recording. It is not part of the JSON.
+let sound = null;
+function syncSound(on, seek = false) {
+  if (!sound) return;
+  const { el } = sound;
+  if (t >= el.duration) { el.pause(); return; }
+  if (seek || Math.abs(el.currentTime - t) > 0.3) el.currentTime = t;
+  if (on && el.paused) el.play().catch(() => {}); else if (!on) el.pause();
+}
+async function addSound(file) {
+  const el = new Audio(URL.createObjectURL(file));
+  await new Promise((ok, no) => { el.onloadedmetadata = ok; el.onerror = () => no(new Error('This browser cannot play that sound. Try an MP3.')); });
+  const ac = new AudioContext(), from = ac.createMediaElementSource(el), out = ac.createMediaStreamDestination();
+  from.connect(ac.destination); from.connect(out);
+  sound = { el, ac, track: out.stream.getAudioTracks()[0] };
+  $('sound').textContent = 'Remove sound';
+  t = 0; setPlaying(true);
+  const length = Number.isFinite(el.duration) ? el.duration : 0;
+  say(`Sound added (${length.toFixed(1)} s). ${player && length > player.dur + 0.5 ? `The video is ${player.dur.toFixed(1)} s, so the end is cut.` : 'It will be in the recording.'}`);
+}
+function removeSound() {
+  sound.el.pause(); URL.revokeObjectURL(sound.el.src); sound.ac.close(); sound = null;
+  $('sound').textContent = 'Add sound'; say('Sound removed.');
+}
+
+async function addPhoto(file) {
+  const doc = read();
+  if (!Array.isArray(doc.scenes)) throw new Error('Fix the script first, then add a photo.');
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { throw new Error('This browser cannot open that image. Try a JPG or PNG.'); }
+  const k = Math.min(1, 2160 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k)); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  let name = file.name || 'photo';
+  for (let n = 2; uploads.has(name); n++) name = `${n}-${file.name || 'photo'}`;
+  uploads.set(name, c.toDataURL('image/webp', 0.9));
+  const at = doc.scenes.findIndex(s => s?.type === 'photo' && !uploads.has(s.src));      // fill an empty spot first
+  if (at >= 0) { doc.scenes[at].src = name; await jump(doc, at); } else await insert(doc, { type: 'photo', src: name, title: 'Your photo' });
+}
 
 function loop(now) {
   const step = Math.min(0.1, (now - last) / 1000); last = now;
   if (player && playing) {
     t += step;
-    if (t >= player.dur) { if (recorder) { t = player.dur - 0.001; recorder.stop(); setPlaying(false); } else t = 0; }
-    player.draw(t);
+    if (t >= player.dur) { if (recorder) { t = player.dur - 0.001; recorder.stop(); setPlaying(false); } else { t = 0; syncSound(true, true); } }
+    player.draw(t); syncSound(playing);
   }
   if (player) { $('seek').value = t / player.dur; $('time').textContent = `${t.toFixed(1)} s`; }
   requestAnimationFrame(loop);
@@ -99,9 +172,29 @@ json.oninput = () => { clearTimeout(typing); typing = setTimeout(update, 250); }
 $('example').onchange = e => example(e.target.value).catch(err => say(err.message, true));
 $('play').onclick = canvas.onclick = () => { if (!recorder) setPlaying(!playing); };
 $('seek').oninput = e => { if (!player || recorder) return; setPlaying(false); t = e.target.value * player.dur; player.draw(t); };
-$('save').onclick = () => download(new Blob([json.value], { type: 'application/json' }), 'short.json');
+$('add').onchange = async e => {
+  const type = e.target.value; e.target.value = '';
+  try { await insert(read(), { type, ...structuredClone(READY[type]) }); } catch (err) { say(err.message, true); }
+};
+$('sound').onclick = () => (sound ? removeSound() : $('audio').click());
+$('audio').onchange = async e => {
+  const [file] = e.target.files; e.target.value = '';
+  if (file) await addSound(file).catch(err => say(err.message, true));
+};
+$('photo').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const [file] = e.target.files; e.target.value = '';
+  if (file) await addPhoto(file).catch(err => say(err.message, true));
+};
+$('save').onclick = () => {
+  let text = json.value;
+  try { const doc = read(); if (doc.scenes.some(s => uploads.has(s.src))) text = pretty(withUploads(doc)); } catch { /* save it as typed */ }
+  download(new Blob([text], { type: 'application/json' }), 'short.json');
+};
 $('share').onclick = () => {
-  try { copy(`${location.origin}${location.pathname}#s=${encode(JSON.stringify(read()))}`, 'Link copied. The whole script is inside it.'); } catch (e) { say(e.message, true); }
+  try {
+    if (read().scenes?.some(s => uploads.has(s?.src))) { say('Your photos stay on this device, so a link cannot carry them. Use Download JSON instead.', true); return; }
+    copy(`${location.origin}${location.pathname}#s=${encode(JSON.stringify(read()))}`, 'Link copied. The whole script is inside it.'); } catch (e) { say(e.message, true); }
 };
 $('prompt').onclick = async () => {
   const topic = $('topic').value.trim();
@@ -114,10 +207,12 @@ $('prompt').onclick = async () => {
 };
 $('record').onclick = () => {
   if (recorder || !player) return;
-  const type = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(x => window.MediaRecorder?.isTypeSupported(x));
+  const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(x => window.MediaRecorder?.isTypeSupported(x));
   if (!type) { say('This browser cannot record. Use the render command instead.', true); return; }
-  const chunks = [], locked = [json, $('record'), $('play'), $('seek'), $('example')];
-  recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 12_000_000 });
+  const chunks = [], locked = [json, $('add'), $('photo'), $('sound'), $('record'), $('play'), $('seek'), $('example')];
+  const stream = canvas.captureStream(30);
+  if (sound) stream.addTrack(sound.track);
+  recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12_000_000 });
   recorder.ondataavailable = e => chunks.push(e.data);
   recorder.onstop = () => {
     recorder = null; locked.forEach(x => { x.disabled = false; });
