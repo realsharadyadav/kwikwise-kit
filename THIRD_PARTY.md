@@ -23,3 +23,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Fonts of the launch film
+
+`launch/fonts/archivo-black.woff2` is Archivo Black, Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack). `launch/fonts/martian-mono.woff2` is Martian Mono, Copyright 2021 The Martian Mono Project Authors (https://github.com/evilmartians/mono). Both are under the SIL Open Font License 1.1: see `launch/fonts/`. The kit itself does not use them.

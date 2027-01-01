@@ -61,7 +61,7 @@ export default async function access(kit, { ok, note }) {
   /** Look at the page in light and in dark. */
   async function bothModes(where) { for (let i = 0; i < 2; i++) { await contrast(`${where}, ${await mode()}`); await run(`document.getElementById('theme').click()`); } }
 
-  await kit.go(); await until(`document.querySelectorAll('.tiles canvas.drawn').length > 2`); await named('templates'); await bothModes('templates');
+  await kit.go(); await named('first page'); await bothModes('first page'); await run(`document.getElementById('way-hand').click()`); await until(`document.querySelectorAll('.tiles canvas.drawn').length > 2`); await named('templates'); await bothModes('templates');
   await tabTo(`e.dataset.template === 't-tips'`, 'a template'); await key('Enter');
   await until(`!document.documentElement.classList.contains('picking') && document.activeElement.closest('.card')`, 'focus in the first scene'); ok(true, `Enter opens it, and focus is in scene 1: ${await at()}`);
   const count = (await doc()).scenes.length;

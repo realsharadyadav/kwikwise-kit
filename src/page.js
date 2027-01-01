@@ -1,4 +1,6 @@
 // The playground page: it ties the script, the preview, the cards and the files together.
+import { createHome } from './home.js';
+import { hasLink, readAnswer, readLink } from './link.js';
 import { LOOKS, copyable } from './motion.js';
 import { createPlayer, loadPhotos } from './player.js';
 import { MAX_SECONDS, SIZES, problems, showsPhoto, sizeOf, timeline } from './script.js';
@@ -348,7 +350,6 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 const encode = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-const decode = s => new TextDecoder().decode(Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0)));
 const dataUrl = file => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('A voice could not be read. Record that scene again, then press Download JSON.')); r.readAsDataURL(file); });
 /** The script with its photos and voices inside. */
 const packed = async d => ({ ...d, scenes: await Promise.all(d.scenes.map(async s => ({ ...s, ...(uploads.has(s?.src) && { src: uploads.get(s.src) }), ...(takes.has(s?.voice) && { voice: await dataUrl(takes.get(s.voice).file) }) }))) });
@@ -372,7 +373,7 @@ $('handle').oninput = e => { put(doc, 'handle', e.target.value.trim() || undefin
 const texts = new Map(), templateText = name => { if (!texts.has(name)) { const got = example(name); texts.set(name, got); got.catch(() => texts.delete(name)); } return texts.get(name); };
 const picking = () => document.documentElement.classList.contains('picking');
 let choosing = '';
-const gallery = createGallery($('gallery'), {
+const source = {
   load: async name => JSON.parse(await templateText(name)), photoUrl: samples,
   async pick(name) {
     choosing = name; $('gnote').textContent = '';
@@ -383,13 +384,16 @@ const gallery = createGallery($('gallery'), {
       if (before) toast('Your last video is kept.', 'Bring it back', bringBack);
     } catch { $('gnote').textContent = 'This video did not load. Check your connection and press it again.'; }
   },
-});
-function openGallery() {
+};
+const gallery = createGallery($('gallery'), source);
+const home = createHome({ ...source, $, seen: () => picking() && !document.hidden, names: [...document.querySelectorAll('.tiles [data-template]')].map(b => ({ name: b.dataset.template, title: b.querySelector('span').textContent, scene: Number(b.dataset.scene), at: Number(b.dataset.at) })) });
+function openGallery(byHand = false) {
+  home.way(byHand ? 'hand' : 'claude');
   setPlaying(false); stopAt = null; hideToast(); $('gnote').textContent = ''; $('unpick').hidden = !json.value;
   document.documentElement.classList.add('picking'); scrollTo(0, 0);
 }
 function closeGallery() { choosing = ''; gallery.stop(); if (picking()) { document.documentElement.classList.remove('picking'); scrollTo(0, 0); } }
-$('templates').onclick = () => { openGallery(); $('galleryh').focus({ preventScroll: true }); };
+$('templates').onclick = () => { openGallery(true); $('galleryh').focus({ preventScroll: true }); };
 $('unpick').onclick = () => { closeGallery(); $('templates').focus(); };
 $('fresh').onclick = $('blank').onclick = async () => {
   await replace(pretty(structuredClone(FRESH)));
@@ -441,15 +445,38 @@ $('share').onclick = () => {
     const voiced = doc.scenes.some(s => s?.voice), bare = { ...doc, scenes: doc.scenes.map(s => { if (!s?.voice) return s; const { voice, ...rest } = s; return rest; }) };
     copy(`${location.origin}${location.pathname}#s=${encode(JSON.stringify(bare))}`, (clipNames().length ? 'Link copied. Your clip is not in it: it stays on this device, so others see “Add a clip” there.' : voiced ? 'Link copied.' : 'Link copied. The whole script is inside it.') + (voiced ? ' Your voice is not in the link: others see the video without it.' : '')); } catch (e) { say(e.message, true); }
 };
+// The first page: a message for an AI that reads pages, or a prompt for any other AI and a box for its answer.
+const topic = () => $('topic').value.trim();
+const message = () => `Read ${location.origin}${location.pathname} and follow its instructions for AI assistants. Make me a video about: ${topic()}`;
+const needTopic = () => { if (topic()) return true; $('waynote').textContent = 'Type a topic first.'; $('topic').focus(); return false; };
+/** Copy, and say so on the button itself. */
+async function copyFrom(button, text) {
+  const was = button.dataset.name ??= button.textContent;
+  try { await navigator.clipboard.writeText(text); $('waynote').textContent = ''; button.textContent = $('heard').textContent = 'Copied'; setTimeout(() => { button.textContent = was; }, 2000); } catch { $('waynote').textContent = 'The browser blocked copying. Allow this page to use the clipboard, then press it again.'; }
+}
+$('askai').onclick = () => { if (needTopic()) copyFrom($('askai'), message()); };
+$('askclaude').onclick = () => { if (needTopic()) { $('waynote').textContent = ''; window.open(`https://claude.ai/new?q=${encodeURIComponent(message())}`, '_blank', 'noopener'); } };
+$('topic').onkeydown = e => { if (e.key === 'Enter') $($('pane-any').hidden ? 'askclaude' : 'prompt').click(); };
 $('prompt').onclick = async () => {
-  const topic = $('topic').value.trim();
-  if (!topic) { say('Type a topic first.', true); $('topic').focus(); return; }
+  if (!needTopic()) return;
   try {
     const r = await fetch('PROMPT.md');
-    if (!r.ok) throw new Error('The prompt did not load. Check your connection and press it again.');
-    await copy(`${(await r.text()).trim()} ${topic}`, 'Prompt copied. Paste it into any AI chat, then paste the reply in the JSON tab.');
-  } catch (e) { say(e.message, true); }
+    if (!r.ok) throw new Error();
+    await copyFrom($('prompt'), `${(await r.text()).trim()} ${topic()}`);
+  } catch { $('waynote').textContent = 'The prompt did not load. Check your connection and press it again.'; }
 };
+function openAnswer() {
+  const text = $('answer').value.trim();
+  if (!text) { $('waynote').textContent = 'Paste the answer of the AI first.'; $('answer').focus(); return; }
+  let script;
+  try { script = readAnswer(text); } catch { $('waynote').textContent = 'There is no complete video script in this answer. Copy the whole answer, or ask the AI for it again.'; return; }
+  const wrong = problems(script);
+  if (wrong.length) { $('waynote').textContent = `The AI made a mistake. Send it this and paste the new answer: ${wrong.join(' ')}`; return; }
+  $('answer').value = $('waynote').textContent = '';
+  replace(pretty(script), true).catch(e => say(e.message, true));
+}
+$('openanswer').onclick = openAnswer;
+$('answer').onpaste = () => setTimeout(openAnswer);
 $('record').onclick = async () => {
   if (recorder || busy) return;
   busy = true;
@@ -481,20 +508,19 @@ $('record').onclick = async () => {
 };
 
 // A share link wins over saved work, and saved work wins over the first example.
-const link = () => location.hash.match(/^#s=(.*)$/s);
-addEventListener('hashchange', () => { if (link()) location.reload(); });
+addEventListener('hashchange', () => { if (hasLink(location.hash)) location.reload(); });
 $('back').hidden = !before;
 async function start() {
   let bad = '';
   for (const [name, file] of await box.all()) { if (file.type.startsWith('audio/')) addTake(name, file); else clips.set(name, { file, url: URL.createObjectURL(file) }); boxed.set(name, true); }
-  if (link()) {
+  if (hasLink(location.hash)) {
     try {
-      const d = JSON.parse(decode(link()[1]));
+      const d = readLink(location.hash);
       shared = true;
       await show(Array.isArray(d?.scenes) ? pretty(d) : JSON.stringify(d, null, 2));
       if (stored.now?.edited) toast('This is a shared video. Your own is still saved.', 'Open mine', () => { const { text } = stored.now; stored.now = null; replace(text, true); });
       return;
-    } catch { shared = false; bad = stored.now ? 'This share link does not work, so your own video is open. Ask for the link again.' : 'This share link does not work. Ask for it again, or pick a video here.'; }
+    } catch { shared = false; bad = location.hash.startsWith('#v=') ? 'This link has a mistake in it, or a part is missing. Ask your AI for the JSON, and paste that in the JSON tab.' : stored.now ? 'This share link does not work, so your own video is open. Ask for the link again.' : 'This share link does not work. Ask for it again, or pick a video here.'; }
   }
   if (stored.now) {
     edited = stored.now.edited === true; json.value = stored.now.text; readBox(); if (!doc) view = 'json';

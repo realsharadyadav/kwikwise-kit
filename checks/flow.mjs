@@ -7,6 +7,11 @@ export default async function flow(kit, { ok, dir, ffmpeg, note }) {
   const { ev, until, click, doc, status } = kit;
   await kit.go();
   ok(await ev(`document.documentElement.classList.contains('picking')`), 'a newcomer sees the templates');
+  await kit.run(`document.getElementById('answer').value = 'Here it is:\\n{"scenes":[{"type":"card"}]}'`); await click('#openanswer');
+  ok(/needs "title"/.test(await ev(`document.getElementById('waynote').textContent`)), 'a mistake of the AI is named', await ev(`document.getElementById('waynote').textContent`));
+  await kit.run(`document.getElementById('answer').value = 'Here it is:\\n{"scenes":[{"type":"card","title":"From an AI"}]} Enjoy!'`); await click('#openanswer');
+  await until(`/^1 scenes?/.test(document.getElementById('status').textContent)`, 'the answer of the AI'); ok((await doc()).scenes[0].title === 'From an AI', 'the answer of an AI opens as a video');
+  await click('#templates');
   await until(`document.querySelectorAll('.tiles canvas.drawn').length > 2`, 'template pictures'); ok(true, 'template pictures are drawn');
   await click('[data-template=t-countdown]');
   await until(`/^\\d+ scenes/.test(document.getElementById('status').textContent)`, 'the template to open'); ok(true, `a template opens: ${await status()}`);

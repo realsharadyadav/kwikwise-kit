@@ -6,53 +6,62 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TgykZlSxe+zIJxsdyozKuzk1olw/NVMdwAl+U0X03ec='; style-src 'self' 'unsafe-inline'; img-src * data: blob:; media-src * data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>kwikwise-kit: pick scenes, get a Short</title>
+<title>kwikwise-kit: give a topic, get a Short</title>
 <meta name="description" content="Make a tall, square or wide video in your browser. Add scenes, type your words, watch it move, and record it.">
 <style>
 /* Two modes, one set of names. The small script below picks the mode before the first paint. Videos have their own looks in src/motion.js. */
-:root { --bg:#f5f5f3; --card:#fbfbf9; --in:#f7f7f4; --soft:#e7e7e3; --line:#d8d8d3; --edge:#82827d; --ink:#1d1d1c; --dim:#5b5b58; --hot:#c2410c; --on-hot:#fbfbf9; --bad:#b3202c; --veil:#1d1d1c80; --lift:0 8px 28px #1d1d1c2e; --mono:Menlo,Consolas,"DejaVu Sans Mono",monospace; color-scheme:light }
-:root[data-theme=dark] { --bg:#121212; --card:#1a1a1a; --in:#141414; --soft:#292929; --line:#303030; --edge:#777; --ink:#ececea; --dim:#a6a6a3; --hot:#ff7d47; --on-hot:#161616; --bad:#ff8d94; --veil:#0a0a0ab3; --lift:0 8px 28px #0a0a0a99; color-scheme:dark }
+:root { --bg:#dbe7ee; --floor:#b4c8d3; --card:#f4f8fa; --in:#ffffff; --soft:#cddbe3; --line:#bccdd6; --edge:#62757f; --ink:#0c1419; --dim:#3c4b54; --hot:#0c1419; --on-hot:#f4f8fa; --bad:#a3201c; --veil:#0c141980; --lift:0 14px 34px #3f5f7040,0 2px 5px #3f5f7026; --mono:Menlo,Consolas,"DejaVu Sans Mono",monospace; color-scheme:light }
+:root[data-theme=dark] { --bg:#141d23; --floor:#0a1014; --card:#1e2a32; --in:#111a20; --soft:#2a3943; --line:#33444f; --edge:#7e929e; --ink:#eaf2f6; --dim:#a9bac4; --hot:#eaf2f6; --on-hot:#0c1419; --bad:#ff9c95; --veil:#05080ab3; --lift:0 14px 34px #0000007a,0 2px 5px #00000059; color-scheme:dark }
 * { box-sizing:border-box } [hidden] { display:none !important }
-html { background:var(--bg); scroll-padding:16px 0 88px; -webkit-text-size-adjust:100%; text-size-adjust:100% }
+html { scroll-padding:16px 0 88px; -webkit-text-size-adjust:100%; text-size-adjust:100% }
 body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font:16px/1.5 "Helvetica Neue",Arial,sans-serif }
 main { max-width:1240px; margin:auto; padding:12px 32px 96px; display:grid; grid-template-columns:minmax(0,1fr) 380px; grid-template-rows:auto auto 1fr; gap:20px 48px } main.wide { grid-template-columns:minmax(0,1fr) 500px }
-header { grid-column:1/-1; display:flex; align-items:center; gap:4px; min-height:44px; font-weight:600; font-size:15px } header span { margin-right:auto } header a { display:inline-flex; align-items:center; min-height:44px; padding:0 12px; font-weight:400; color:var(--dim); text-decoration:none }
+header { grid-column:1/-1; display:flex; align-items:center; gap:4px; min-height:44px; font-weight:600; font-size:18px } header a { display:inline-flex; align-items:center; min-height:44px; padding:0 12px; font-weight:400; color:var(--dim); text-decoration:none }
 #theme { width:44px; padding:0; display:grid; place-items:center; background:none; border-color:transparent; margin-right:-12px } :root[data-theme=dark] #theme .moon, :root:not([data-theme=dark]) #theme .sun { display:none }
 a { color:inherit } a:hover { color:var(--ink); text-decoration:underline }
-h1 { font-weight:700; font-size:clamp(30px,4.4vw,50px); line-height:1.08; letter-spacing:-.025em; margin:4px 0 10px } h1 b { font-weight:inherit; color:var(--hot) } html:not(.picking) h1 { font-size:clamp(21px,2.6vw,30px); margin:0 0 4px } html:not(.picking) h1 br { display:none }
+h1 { font-weight:400; font-size:inherit; margin:0 auto 0 0 } header i { width:46px; height:1px; margin:0 20px; background:var(--ink) }
 p { color:var(--dim); margin:0; max-width:60ch }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
-button,select,input,textarea { font:600 15px/1.2 "Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:11px 14px; min-height:44px; max-width:100% }
+button,select,input,textarea { font:600 15px/1.2 "Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:0; padding:11px 14px; min-height:44px; max-width:100% }
 input,select,textarea { border-color:var(--edge) } ::placeholder { color:var(--dim); opacity:1 }
 button { cursor:pointer } button:disabled { opacity:.4; cursor:default } @media (hover:hover) { button:hover:not(:disabled) { border-color:var(--edge) } }
 button.main { background:var(--hot); border-color:var(--hot); color:var(--on-hot) }
 :focus-visible { outline:2px solid var(--hot); outline-offset:2px }
 .bar { display:flex; flex-wrap:wrap; gap:8px }
 #editor { display:grid; gap:16px; align-content:start; min-width:0; container:editor/inline-size } #editor > * { min-width:0 } #editor[inert] { opacity:.5 }
-details { border:1px solid var(--line); border-radius:12px; padding:0 16px; background:var(--card) } summary { cursor:pointer; padding:11px 0; font-weight:600 } details > div { padding-bottom:16px; display:grid; gap:10px } #topic { flex:1; min-width:180px; font-weight:400; background:var(--in) }
+details { border:1px solid var(--line); border-radius:0; padding:0 16px; background:var(--card) } summary { cursor:pointer; padding:11px 0; font-weight:600 } details > div { padding-bottom:16px; display:grid; gap:10px } #topic { flex:1; min-width:180px; font-weight:400; background:var(--in) }
 .tabbar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px; border-bottom:1px solid var(--line) } [role=tablist] { display:flex; gap:16px }
 [role=tab] { background:none; border:0; border-bottom:2px solid transparent; border-radius:0; padding:8px 4px; min-width:44px; color:var(--dim) } [role=tab][aria-selected=true] { color:var(--ink); border-color:var(--hot) }
 #kept { align-self:center; font-size:13px; line-height:1.35; color:var(--dim); padding:4px 0; overflow-wrap:anywhere }
 [role=tabpanel] { display:grid; gap:16px; min-width:0 }
 
 /* templates */
-html.picking :is(.stage,#editor,.ifedit), html:not(.picking) :is(#gallery,.ifpick) { display:none }
-#gallery { grid-column:1/-1; display:grid; gap:16px; min-width:0 } .ghead { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 12px; min-height:44px } #galleryh:focus { outline:none } #gnote:empty { display:none } #gnote { color:var(--bad) }
-.tiles { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:16px } .tiles li { display:grid; min-width:0 }
-.tiles button { display:grid; grid-template-rows:auto auto 1fr; gap:4px; text-align:left; padding:8px 8px 14px; border-radius:14px; min-width:0 } .tiles span { padding:6px 6px 0; font-size:16px } .tiles small { padding:0 6px; font-weight:400; font-size:13px; line-height:1.35; color:var(--dim) }
-.tiles canvas,.tiles .plus { width:100%; height:auto; aspect-ratio:4/5; object-fit:cover; object-position:50% 22%; border-radius:8px; background:var(--soft) } .tiles canvas { opacity:.35; transition:opacity .25s } .tiles canvas.drawn { opacity:1 }
-.tiles li:last-child { grid-column:1/-1 } .tiles #blank { grid-template:auto auto/auto 1fr; gap:0 10px; align-content:center; padding:8px } .tiles .plus { display:grid; place-items:center; grid-row:1/3; width:52px; aspect-ratio:1; font-size:28px; font-weight:400; color:var(--hot); padding:0 } #blank span:not(.plus) { padding-top:4px }
+html.picking :is(.stage,#editor), html:not(.picking) :is(#gallery,#forai) { display:none }
+body { background:var(--bg) linear-gradient(160deg,var(--bg) 35%,var(--floor)) fixed }
+#gallery { grid-column:1/-1; display:grid; grid-template-columns:210px minmax(0,1fr) 300px; gap:0 24px; align-items:center; align-content:center; min-width:0; min-height:calc(100vh - 170px) } #gnote { grid-column:1/-1; color:var(--bad) } #gnote:empty, #waynote:empty { display:none }
+#gallery { --way:#e0532b } #gallery:has(#way-any[aria-pressed=true]) { --way:#1f9a86 } #gallery:has(#way-hand[aria-pressed=true]) { --way:#2f8fc0 }
+.kinds { display:grid; gap:12px } .kinds button { display:flex; align-items:center; gap:20px; min-height:68px; padding:0 20px; font-size:20px; text-align:left; background:none; border-color:transparent; border-radius:18px } .kinds [aria-pressed=true] { background:var(--card); box-shadow:inset 7px 0 var(--way),var(--lift) } .kinds button:hover:not(:disabled) { border-color:transparent } .kinds [aria-pressed=true] svg { color:var(--way) }
+.hero { --h:min(50vh,520px); align-self:center; padding-top:10px; display:grid; justify-items:center; min-width:0; text-align:center }
+#wheel { position:relative; width:calc(var(--h) * .5625); height:var(--h); margin-top:12px } #wheel canvas { position:absolute; inset:0; width:100%; height:100%; border-radius:20px; background:var(--card); box-shadow:var(--lift); cursor:pointer } #film { position:absolute; inset:0; z-index:21; width:100%; max-width:none; height:100%; padding:0; background:none; border:0; border-radius:20px }
+.dial { position:relative; z-index:22; width:min(86%,440px); margin-top:26px } .dial svg { display:block; width:100%; fill:none; stroke:var(--card); stroke-width:7; overflow:visible; filter:drop-shadow(0 3px 5px #3f5f7059) } #knob { stroke:var(--way); stroke-width:16; stroke-linecap:round } #dial { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:ew-resize } .dial:has(:focus-visible) { outline:2px solid var(--hot); outline-offset:6px }
+#dialname { margin-top:-38px } #dialsec { color:var(--ink); font-size:46px; font-weight:300; line-height:1.15; font-variant-numeric:tabular-nums }
+.panel { display:grid; gap:18px; min-width:0 } .step { display:grid; gap:10px; min-width:0 } .step label, #galleryh { font-size:15px; font-weight:600; color:var(--dim) } .panel input, .panel textarea { width:100%; background:var(--in); border-color:var(--edge); font-weight:400 } .panel input { font-size:18px; min-height:56px } .panel textarea { resize:vertical; font:13px/1.5 var(--mono) }
+.panel .step > button { min-height:56px; font-size:17px; text-align:left; padding-inline:20px; background:var(--card); border-color:transparent; box-shadow:var(--lift) } .panel .step > button.main { display:flex; justify-content:space-between; align-items:center; min-height:76px; font-size:21px; border-radius:38px; padding-inline:28px; background:var(--hot) } #waynote { color:var(--bad) }
+#galleryh:focus { outline:none } 
+.tiles { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px } .tiles li { display:grid; min-width:0 } .tiles small { display:none }
+.tiles button { position:relative; display:grid; gap:0; align-content:start; padding:0; min-width:0; text-align:left; background:var(--card); border-color:transparent; box-shadow:var(--lift); overflow:hidden } .tiles span { padding:7px 8px 9px; font-size:13px; line-height:1.2; overflow-wrap:anywhere }
+.tiles canvas,.tiles .plus { width:100%; height:auto; aspect-ratio:1; object-fit:cover; object-position:50% 30%; background:var(--soft) } .tiles canvas { opacity:.35; transition:opacity .25s } .tiles canvas.drawn { opacity:1 } .tiles .plus { display:grid; place-items:center; font-size:34px; font-weight:300; padding:0 } @media (hover:hover) { .tiles button:hover { background:var(--hot); color:var(--on-hot) } .tiles button:hover .plus { color:var(--ink) } }
 
 /* look, colour, name */
 .looks { display:flex; flex-wrap:wrap; gap:14px 24px; align-items:flex-end } .looks > * { border:0; padding:0; margin:0; min-width:0 } .looks legend, .looks label.head { padding:0; display:block; font-size:13px; color:var(--dim); margin-bottom:5px }
-.looks .set { display:flex; gap:6px } .looks .set label { position:relative; display:flex; align-items:center; justify-content:center; gap:8px; border:1px solid var(--line); border-radius:10px; padding:0 12px; min-height:44px; cursor:pointer; font-size:15px; background:var(--card) }
+.looks .set { display:flex; gap:6px } .looks .set label { position:relative; display:flex; align-items:center; justify-content:center; gap:8px; border:1px solid var(--line); border-radius:0; padding:0 12px; min-height:44px; cursor:pointer; font-size:15px; background:var(--card) }
 .looks .set [type=radio] { position:absolute; opacity:0; width:1px; min-height:0; height:1px; padding:0 } .looks .set label:has(:checked) { border-color:var(--hot); box-shadow:inset 0 0 0 1px var(--hot) } .looks .set label:has(:focus-visible) { outline:2px solid var(--hot); outline-offset:2px }
-.looks i { flex:none; width:16px; height:16px; border-radius:50%; border:1px solid var(--edge) } .looks i.shape { width:auto; height:18px; border:2px solid var(--dim); border-radius:3px } #accent { flex:none; width:56px; padding:5px; cursor:pointer } #handle { width:190px; font-weight:400 }
+.looks i { flex:none; width:16px; height:16px; border-radius:50%; border:1px solid var(--edge) } .looks i.shape { width:auto; height:18px; border:2px solid var(--dim); border-radius:0 } #accent { flex:none; width:56px; padding:5px; cursor:pointer } #handle { width:190px; font-weight:400 }
 
 /* scene cards */
 #cards { list-style:none; margin:0; padding:0; display:grid; gap:8px }
-.card { background:var(--card); border:1px solid var(--line); border-radius:12px; min-width:0 } .card.on { border-color:var(--hot) }
-.top { display:flex; align-items:center } .open { flex:1; min-width:0; display:flex; gap:12px; align-items:center; text-align:left; background:none; border:0; border-radius:12px; padding:10px 14px; min-height:60px }
+.card { background:var(--card); border:1px solid var(--line); border-radius:0; min-width:0 } .card.on { border-color:var(--hot) }
+.top { display:flex; align-items:center } .open { flex:1; min-width:0; display:flex; gap:12px; align-items:center; text-align:left; background:none; border:0; border-radius:0; padding:10px 14px; min-height:60px }
 .n { flex:none; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-size:13px; background:var(--soft); color:var(--dim) } .now .n { background:var(--hot); color:var(--on-hot) }
 .words { min-width:0; display:grid; gap:3px } .main:empty { display:none } .words .main { font-weight:400; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .tools { display:flex; padding-right:8px } .tools button { background:none; border-color:transparent; padding:0; width:44px; display:grid; place-items:center; color:var(--dim) } .tools button span:last-child { display:none } .icon { display:grid }
@@ -64,32 +73,32 @@ html.picking :is(.stage,#editor,.ifedit), html:not(.picking) :is(#gallery,.ifpic
 .field.yes { grid-template-columns:auto 1fr; align-items:center; gap:0 10px } .field.yes label { width:100%; min-height:44px; display:flex; align-items:center; cursor:pointer } .field.yes small { grid-column:2 } input[type=checkbox] { width:22px; height:22px; min-height:0; margin:0; accent-color:var(--hot) }
 .row { display:flex; gap:8px } .row input { flex:1; min-width:0 } .row button { flex:none }
 fieldset { border:0; margin:0; padding:0; min-width:0; display:grid; gap:8px } legend { padding:0 0 6px; font-size:14px } .group { border-left:2px solid var(--line); padding-left:14px; gap:12px } .group > legend { font-weight:700 }
-.entry { display:flex; gap:6px; align-items:flex-start } .entry > .field { flex:1 } .entry.big { position:relative; display:grid; gap:10px; border:1px solid var(--line); border-radius:12px; padding:12px 54px 12px 12px } .entry.big .less { position:absolute; right:5px; top:5px }
+.entry { display:flex; gap:6px; align-items:flex-start } .entry > .field { flex:1 } .entry.big { position:relative; display:grid; gap:10px; border:1px solid var(--line); border-radius:0; padding:12px 54px 12px 12px } .entry.big .less { position:absolute; right:5px; top:5px }
 .cells { flex:1; min-width:0; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px } .cells input { min-width:0; padding:11px 10px }
 .less { flex:none; width:44px; padding:0; font-size:20px; color:var(--dim); background:none; border-color:transparent } .more { justify-self:start; background:none; border-style:dashed; border-color:var(--edge); color:var(--dim) }
-#addscene { position:sticky; bottom:9px; z-index:4; width:100%; min-height:52px; font-size:17px; background:var(--card); border:1px solid var(--hot); color:var(--hot); box-shadow:0 0 0 12px var(--bg) } @media (hover:hover) { #addscene:hover:not(:disabled) { background:var(--in); border-color:var(--hot) } }
-.trouble { border:1px solid var(--bad); border-radius:12px; padding:16px; display:grid; gap:12px; justify-items:start } .trouble p { color:var(--ink); overflow-wrap:anywhere }
-#json { display:block; width:100%; height:clamp(220px,55vh,560px); resize:vertical; background:var(--card); border-radius:12px; padding:14px; font:13px/1.6 var(--mono); tab-size:2; white-space:pre }
+#addscene { position:sticky; bottom:9px; z-index:4; width:100%; min-height:52px; font-size:17px; background:var(--card); border:1px solid var(--hot); color:var(--hot); } @media (hover:hover) { #addscene:hover:not(:disabled) { background:var(--in); border-color:var(--hot) } }
+.trouble { border:1px solid var(--bad); border-radius:0; padding:16px; display:grid; gap:12px; justify-items:start } .trouble p { color:var(--ink); overflow-wrap:anywhere }
+#json { display:block; width:100%; height:clamp(220px,55vh,560px); resize:vertical; background:var(--card); border-radius:0; padding:14px; font:13px/1.6 var(--mono); tab-size:2; white-space:pre }
 
 /* preview */
 .stage { position:sticky; top:16px; align-self:start; grid-column:2; grid-row:2 / span 2; display:grid; grid-template-columns:minmax(0,1fr); gap:12px; justify-items:center; min-width:0 }
-.stage canvas { width:min(100%,calc((100vh - 290px) * .5625)); min-width:150px; aspect-ratio:9/16; display:block; border-radius:18px; background:var(--soft); box-shadow:0 0 0 1px var(--line); cursor:pointer } main:is(.wide,.square) .stage canvas { width:min(100%,calc(100vh - 290px)); border-radius:14px } main.wide .stage canvas { width:100% }
+.stage canvas { width:min(100%,calc((100vh - 290px) * .5625)); min-width:150px; aspect-ratio:9/16; display:block; border-radius:0; background:var(--soft); box-shadow:0 0 0 1px var(--line); cursor:pointer } main:is(.wide,.square) .stage canvas { width:min(100%,calc(100vh - 290px)); border-radius:0 } main.wide .stage canvas { width:100% }
 .side { width:100%; display:grid; grid-template-columns:minmax(0,1fr); gap:8px; min-width:0 } .play { display:flex; gap:12px; align-items:center } #play { flex:none; width:84px; padding:0 } .do { display:flex; gap:8px; min-width:0 } #record { flex:1; min-width:0 } #bigger { display:none }
 #seek { flex:1; width:0; min-width:0; padding:0; border:0; accent-color:var(--hot); background:none } time { flex:none; min-width:44px; text-align:right; font-size:14px; font-variant-numeric:tabular-nums; color:var(--dim) }
 #status { font-size:14px; line-height:1.4; color:var(--dim); white-space:pre-wrap; overflow-wrap:anywhere; min-height:20px; max-height:120px; overflow:auto } #status.bad { color:var(--bad) }
 #record:disabled { opacity:1; background:var(--soft); border-color:var(--line); color:var(--dim) } .side:has(#record:disabled) #status::before { content:""; display:inline-block; width:9px; height:9px; margin-right:7px; border-radius:50%; background:var(--bad) }
 
 /* picker and undo */
-dialog { width:min(820px,calc(100vw - 24px)); max-width:none; max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); padding:0; border:1px solid var(--line); border-radius:16px; background:var(--bg); color:var(--ink); overscroll-behavior:contain } dialog::backdrop { background:var(--veil) }
+dialog { width:min(820px,calc(100vw - 24px)); max-width:none; max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); padding:0; border:1px solid var(--line); border-radius:0; background:var(--bg); color:var(--ink); overscroll-behavior:contain } dialog::backdrop { background:var(--veil) }
 .dhead { position:sticky; top:0; z-index:1; background:var(--bg); display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 18px; border-bottom:1px solid var(--line) } h2 { margin:0; font-size:20px; line-height:1.25 }
-.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:12px; padding:18px } .grid button { padding:6px 6px 10px; display:grid; gap:8px; text-align:center; align-content:start; min-width:0 } .grid canvas { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:6px; background:var(--soft) } .grid[data-shape='1:1'] canvas { aspect-ratio:1 } .grid[data-shape='16:9'] { grid-template-columns:repeat(auto-fill,minmax(170px,1fr)) } .grid[data-shape='16:9'] canvas { aspect-ratio:16/9 }
-#toast { position:fixed; z-index:9; left:50%; bottom:84px; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); display:flex; gap:8px; align-items:center; background:var(--ink); color:var(--bg); border-radius:12px; padding:6px 6px 6px 16px; box-shadow:var(--lift) } #toast button { flex:none; background:var(--bg); color:var(--ink); border-color:var(--bg) } #toast .x { background:none; color:var(--bg); border:0; padding:0; width:44px; font-size:20px } #toast :focus-visible { outline-color:var(--bg) }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:12px; padding:18px } .grid button { padding:6px 6px 10px; display:grid; gap:8px; text-align:center; align-content:start; min-width:0 } .grid canvas { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:0; background:var(--soft) } .grid[data-shape='1:1'] canvas { aspect-ratio:1 } .grid[data-shape='16:9'] { grid-template-columns:repeat(auto-fill,minmax(170px,1fr)) } .grid[data-shape='16:9'] canvas { aspect-ratio:16/9 }
+#toast { position:fixed; z-index:9; left:50%; bottom:84px; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); display:flex; gap:8px; align-items:center; background:var(--ink); color:var(--bg); border-radius:0; padding:6px 6px 6px 16px; box-shadow:var(--lift) } #toast button { flex:none; background:var(--bg); color:var(--ink); border-color:var(--bg) } #toast .x { background:none; color:var(--bg); border:0; padding:0; width:44px; font-size:20px } #toast :focus-visible { outline-color:var(--bg) }
 
 /* voice */
 .field.voice { border-top:1px solid var(--line); padding-top:14px } .field.voice > span { font-size:14px } .voice .row { flex-wrap:wrap }
 #booth { width:min(620px,calc(100vw - 24px)) } .booth { display:grid; gap:16px; padding:18px } .booth .head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; font-size:14px; color:var(--dim) }
 .booth .line { font-size:clamp(24px,5.4vw,36px); line-height:1.3; font-weight:700; color:var(--ink); max-width:none; max-height:38vh; overflow:auto; overflow-wrap:anywhere } .booth .type { display:grid; gap:6px; font-size:14px } .booth textarea { width:100%; font-size:20px; font-weight:400; line-height:1.4; background:var(--in); resize:vertical } .booth .change { justify-self:start; background:none; color:var(--dim); font-size:14px }
-.booth .meter { display:flex; align-items:center; gap:10px; min-height:20px } .booth .light { width:12px; height:12px; border-radius:50%; background:var(--line) } .booth .light.on { background:var(--bad) } .booth .track { flex:1; height:8px; border-radius:4px; background:var(--soft); overflow:hidden } .booth .bar { display:block; height:100%; width:0; background:var(--hot) } .booth .clock { min-width:52px }
+.booth .meter { display:flex; align-items:center; gap:10px; min-height:20px } .booth .light { width:12px; height:12px; border-radius:50%; background:var(--line) } .booth .light.on { background:var(--bad) } .booth .track { flex:1; height:8px; border-radius:0; background:var(--soft); overflow:hidden } .booth .bar { display:block; height:100%; width:0; background:var(--hot) } .booth .clock { min-width:52px }
 .booth .say { min-height:3em; font-size:14px; color:var(--dim); line-height:1.5 } .booth .say.wrong { color:var(--bad) } .booth .keys { display:flex; flex-wrap:wrap; gap:8px } .booth .keys button { min-width:84px } .booth .keys .next { margin-left:auto } .booth small { color:var(--dim); font-size:13px }
 
 /* The editor's own width decides, not the window's: beside the preview it is as narrow as a phone. */
@@ -100,8 +109,6 @@ dialog { width:min(820px,calc(100vw - 24px)); max-width:none; max-height:calc(10
   .cells { grid-auto-flow:row; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)) }
 }
 @media (min-width:1700px) { main { max-width:1480px; grid-template-columns:minmax(0,1fr) 460px; column-gap:64px } main.wide { grid-template-columns:minmax(0,1fr) 640px } }
-/* ten templates: two full rows */
-@media (min-width:720px) { .tiles { grid-template-columns:repeat(5,minmax(0,1fr)) } }
 @media (max-width:1099px) { main { grid-template-columns:minmax(0,1fr) 320px; padding-inline:24px; column-gap:32px } main.wide { grid-template-columns:minmax(0,1fr) 42% } }
 @media (max-width:899px) { main { grid-template-columns:minmax(0,1fr) 270px; column-gap:24px } }
 /* a phone upright: the preview is a strip that stays on top */
@@ -109,7 +116,7 @@ dialog { width:min(820px,calc(100vw - 24px)); max-width:none; max-height:calc(10
   html { scroll-padding-top:calc(clamp(126px,20vh,190px) + 32px) }
   main { display:flex; flex-direction:column; padding:8px 16px 96px; gap:16px }
   .stage { z-index:5; top:0; align-self:stretch; display:grid; grid-template-columns:auto minmax(0,1fr); align-content:center; gap:8px 14px; margin:0 -16px; padding:10px 16px; background:var(--bg); border-bottom:1px solid var(--line) } .side { display:contents }
-  .stage canvas { grid-row:1/4; align-self:center; width:auto; min-width:0; height:clamp(126px,20vh,190px); border-radius:10px } main:is(.wide,.square) .stage canvas { width:min(28vw,260px); height:auto; border-radius:8px }
+  .stage canvas { grid-row:1/4; align-self:center; width:auto; min-width:0; height:clamp(126px,20vh,190px); border-radius:0 } main:is(.wide,.square) .stage canvas { width:min(28vw,260px); height:auto; border-radius:0 }
   #status { align-self:end; width:100%; grid-row:1; max-height:60px } .play { grid-row:2; width:100%; gap:8px } .do { grid-row:3; align-self:start; width:100% } #play { width:64px } #record { padding:0 6px } #bigger { display:block; flex:none; padding:0 10px } time { min-width:40px }
   #status.bad { grid-row:4; grid-column:1/-1; max-height:30vh }
   .stage.big > canvas { grid-row:1; grid-column:1/-1; justify-self:center; height:min(56vh,560px) } .stage.big #status,.stage.big .play,.stage.big .do { grid-row:auto; grid-column:1/-1 } main:is(.wide,.square) .stage.big canvas { width:min(100%,56vh); height:auto } main.wide .stage.big canvas { width:100% }
@@ -118,7 +125,7 @@ dialog { width:min(820px,calc(100vw - 24px)); max-width:none; max-height:calc(10
 /* a phone on its side: the preview stands beside the scenes */
 @media (min-width:560px) and (max-height:500px) {
   html { scroll-padding:8px 0 72px } main,main.wide { grid-template-columns:minmax(0,1fr) 240px; padding:4px 20px 80px; gap:12px 20px } .stage { top:8px; gap:8px }
-  .stage canvas { width:calc((100vh - 210px) * .5625); min-width:80px; border-radius:10px } main.square .stage canvas { width:min(100%,calc(100vh - 210px)) } #status { max-height:44px } #play { width:64px } .play { gap:8px }
+  .stage canvas { width:calc((100vh - 210px) * .5625); min-width:80px; border-radius:0 } main.square .stage canvas { width:min(100%,calc(100vh - 210px)) } #status { max-height:44px } #play { width:64px } .play { gap:8px }
   #addscene { bottom:5px; min-height:44px; box-shadow:0 0 0 8px var(--bg) } #toast { bottom:64px } .booth { gap:10px; padding:12px 18px } .booth .say { min-height:1.5em } .booth .line { font-size:24px } .dhead { padding-block:6px }
 }
 @media (max-width:600px) {
@@ -129,6 +136,12 @@ dialog { width:min(820px,calc(100vw - 24px)); max-width:none; max-height:calc(10
 /* smaller letters in a field make a phone zoom in */
 @media (pointer:coarse), (max-width:600px) { input,select,textarea,#json,.field .mono { font-size:16px } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; animation:none !important; scroll-behavior:auto !important } }
+@media (max-width:1099px) { #gallery { grid-template-columns:150px minmax(0,1fr) 270px; column-gap:24px } .kinds button { padding:0 12px; gap:12px; font-size:17px } }
+@media (max-width:799px) { #gallery { display:flex; flex-direction:column; align-items:stretch; gap:20px; min-height:0 } .kinds { grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px } .kinds button { display:grid; justify-items:center; align-content:center; gap:6px; padding:6px 2px; min-height:76px; font-size:14px; text-align:center }
+  .hero { --h:min(31vh,280px) } .dial { width:min(100%,340px); margin-top:22px } #dialname { margin-top:-30px } #dialsec { font-size:28px } header i, header h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); margin:0 } header span { margin-right:auto } }
+#seek { appearance:none; height:44px; min-height:0; background:linear-gradient(var(--ink),var(--ink)) center/100% 1px no-repeat } #seek::-webkit-slider-thumb { appearance:none; width:34px; height:7px; background:var(--ink); border:0 } #seek::-moz-range-thumb { width:34px; height:7px; background:var(--ink); border:0; border-radius:0 }
+/* raised, rounded, cold */
+button,input:not([type=checkbox],[type=range]),select,textarea,.looks .set label { border-radius:12px } .card,details,.trouble,dialog,#json,#toast,.entry.big { border-radius:16px } .open { border-radius:16px } .card,#record,#addscene { box-shadow:var(--lift) } .card { border-color:transparent } .stage canvas { border-radius:18px } #record { border-radius:26px; min-height:52px; font-size:17px } #addscene { border-color:transparent; border-radius:26px } .kinds button { border-radius:18px } .tiles button { border-radius:12px } .panel .step > button { border-radius:28px } .panel .step > button.main { border-radius:38px } #film { border-radius:20px } [role=tab] { border-radius:0 } #forai { grid-column:1/-1; min-width:0; border:0; padding:0; background:none; font-size:14px; color:var(--dim) } #forai summary { font-weight:400; min-height:44px } #forai pre { white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.55 var(--mono) } #forai code { overflow-wrap:anywhere; font-family:var(--mono); font-size:13px }
 </style>
 <script>
 // Before the first paint: the mode, and someone with no video yet sees the templates.
@@ -143,12 +156,25 @@ dialog { width:min(820px,calc(100vw - 24px)); max-width:none; max-height:calc(10
 </head>
 <body>
 <main>
-  <header><span>kwikwise-kit</span><a href="https://github.com/realsharadyadav/kwikwise-kit">GitHub</a><button id="theme" role="switch" aria-checked="false" aria-label="Dark mode" title="Light or dark"><svg class="sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button></header>
-  <section><h1>Pick scenes. <br><b>Get a Short.</b></h1>
-    <p class="ifedit">Tap a scene and change its words. The video is drawn live as you type.</p><p class="ifpick">Pick a video, then change its words. It is made in your browser, and your work stays there.</p></section>
-  <section id="gallery" aria-labelledby="galleryh">
-    <div class="ghead"><h2 id="galleryh" tabindex="-1">Choose a video to start from</h2><button id="unpick" hidden>Back to my video</button></div>
+  <header><span>kwikwise-kit</span><i aria-hidden="true"></i><h1>Give a topic. Get a Short.</h1><a href="https://github.com/realsharadyadav/kwikwise-kit">GitHub</a><button id="theme" role="switch" aria-checked="false" aria-label="Dark mode" title="Light or dark"><svg class="sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button></header>
+  <section id="gallery" aria-label="Start a video">
     <p id="gnote" role="status"></p>
+    <div class="kinds" role="group" aria-label="Ways to start">
+      <button data-way="claude" id="way-claude"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M16 3v26M3 16h26M6.8 6.8l18.4 18.4M25.2 6.8 6.8 25.2"/></svg><span>Claude</span></button>
+      <button data-way="any" id="way-any"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M16 3 27 9.5v13L16 29 5 22.500v-13zM5 9.500 16 16l11-6.500M16 16v13"/></svg><span>Any AI</span></button>
+      <button data-way="hand" id="way-hand"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 27l2-7L22 5l5 5L12 25zM18 9l5 5"/></svg><span>By hand</span></button>
+      <button id="unpick" hidden><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M28 16H5M13 7l-9 9 9 9"/></svg><span>My video</span></button>
+    </div>
+    <div class="hero">
+      <div id="wheel"><button id="film"></button></div>
+      <div class="dial"><svg viewBox="0 0 560 130" aria-hidden="true"><path d="M10 8 A270 112 0 0 0 550 8"/><path id="knob"/></svg><input type="range" id="dial" min="0" max="9" step="1" value="0" aria-label="Video on show"></div>
+      <p id="dialname"></p><p id="dialsec"></p>
+    </div>
+    <div class="panel">
+      <div class="step" id="about"><label for="topic">Topic</label><input type="text" id="topic" placeholder="Why planes avoid Tibet" autocomplete="off"></div>
+      <div class="step" id="pane-claude"><button id="askclaude" class="main">Open Claude <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 23 23 9M11 9h12v12"/></svg></button><button id="askai">Copy message</button></div>
+      <div class="step" id="pane-any" hidden><button id="prompt" class="main">Copy prompt</button><label for="answer">AI’s answer</label><textarea id="answer" rows="4" spellcheck="false" placeholder="Paste here"></textarea><button id="openanswer">Open video</button></div>
+      <div class="step" id="pane-hand" hidden><h2 id="galleryh" tabindex="-1">Templates</h2>
     <ul class="tiles">
       <li><button data-template="t-quiz" data-scene="2"><canvas width="270" height="480" aria-hidden="true"></canvas><span>Quiz</span><small>Three questions, one right answer each</small></button></li>
       <li><button data-template="t-tips" data-scene="1"><canvas width="270" height="480" aria-hidden="true"></canvas><span>Tips list</span><small>In Hinglish</small></button></li>
@@ -162,8 +188,57 @@ dialog { width:min(820px,calc(100vw - 24px)); max-width:none; max-height:calc(10
       <li><button data-template="t-slides" data-scene="2"><canvas width="270" height="480" aria-hidden="true"></canvas><span>Photo slideshow</span><small>Your photos, full screen</small></button></li>
       <li><button id="blank"><span class="plus" aria-hidden="true">+</span><span>Empty video</span><small>Start with one scene</small></button></li>
     </ul>
-    <details><summary>More examples</summary><div><div class="bar"><button data-template="launch">Launch</button><button data-template="moon">Fold paper to the moon</button><button data-template="birthday">Same birthday?</button><button data-template="photo">Photos</button><button data-template="quiz">Quiz</button><button data-template="chat">Chat</button><button data-template="codetip">Code tip</button><button data-template="habit">10 minute habit (Hinglish)</button><button data-template="light">Light look (Hinglish)</button><button data-template="clip">Your own clip</button><button data-template="square">Square</button><button data-template="wide">Wide</button><button data-template="explainer">Explainer</button><button data-template="howto">How-to</button></div></div></details>
+    <details><summary>More</summary><div><div class="bar"><button data-template="launch">Launch</button><button data-template="moon">Fold paper to the moon</button><button data-template="birthday">Same birthday?</button><button data-template="photo">Photos</button><button data-template="quiz">Quiz</button><button data-template="chat">Chat</button><button data-template="codetip">Code tip</button><button data-template="habit">10 minute habit (Hinglish)</button><button data-template="light">Light look (Hinglish)</button><button data-template="clip">Your own clip</button><button data-template="square">Square</button><button data-template="wide">Wide</button><button data-template="explainer">Explainer</button><button data-template="howto">How-to</button></div></div></details></div>
+      <p id="waynote" role="status"></p></div>
   </section>
+  <details id="forai"><summary>Instructions for AI assistants</summary>
+    <p>A person gave you this page and a topic. Write the video for them. You do not need to open or run anything.</p>
+    <ol><li>Write the script as one JSON object, by the rules below.</li>
+      <li>Put it on one line, percent-encode it (as encodeURIComponent does, and also ( as %28 and ) as %29), and add it to this address: <code>https://realsharadyadav.github.io/kwikwise-kit/#v=</code></li>
+      <li>Reply with that address as a link. Under it, give the same JSON in a code block, in case the link breaks.</li>
+      <li>Tell the person: open the link, change any words you like, and press Record video.</li></ol>
+    <p>If you have a code tool, encode with it. Example: <code>{"scenes":[{"type":"title","text":"Hello you"}]}</code> becomes <code>https://realsharadyadav.github.io/kwikwise-kit/#v=%7B%22scenes%22%3A%5B%7B%22type%22%3A%22title%22%2C%22text%22%3A%22Hello%20you%22%7D%5D%7D</code></p>
+    <p>The rules. Where they say to reply with JSON and nothing else, follow the steps above instead.</p>
+    <pre>You write scripts for vertical videos (Shorts, Reels). Reply with one JSON object and nothing else.
+
+The object: {"size": "9:16", "1:1" or "16:9", "look": "dark", "cream" or "light", "accent": "#RRGGBB", "handle": "optional name at the top", "scenes": [...]}
+
+Leave out "size" for a tall video (9:16). Use "1:1" for a square post and "16:9" for a wide video. Every scene type works in each shape.
+
+Every scene has a "type" and a "say": the line spoken over it, which becomes the word-by-word captions. Leave out "sec" and the scene lasts as long as its line takes to say. Set "sec" (0.5 to 60) only to force a length. Never add "voice" or "speech": the editor adds them when the user records.
+
+Scene types and their fields (? means optional):
+
+- title: text, sub?, shatter? (true breaks the words into particles at the end)
+- number: value (a number, or text like "1,200+"), label, kicker?
+- card: title, sub?, tags? (1-4 short texts)
+- bars: title, items (2-5 of {"name", "value"}), unit?, source?
+- chart: data (a list of numbers), label, source?
+- list: title, items (1-5 short texts)
+- steps: title, rows (1-5 of {"label", "sub"?, "toggle"?}); a hand taps through them
+- terminal: lines (1-9 texts; one that starts with "$ " is typed out), title?
+- code: file, code (a list of lines), from?, to? (lines to light up), added? (new line numbers)
+- swap: title, swaps (2-4 short words); each word is typed into a script and the picture below changes with it
+- photo: src, title?, sub?, frame? ("card", "full" for the whole screen, or "phone" for an app screenshot). src is an image file name or URL the user gave you. Never invent a URL; if you have none, use "photo.jpg" and the user adds theirs
+- clip: src, title?, sub?, frame? (as in photo), start? (seconds to skip at the beginning), sound? (true plays the sound of the clip). src is a video file the user gave you; if you have none, use "clip.mp4" and the user adds theirs. Set "sec" to how long the clip should show
+- chat: name (who you talk to), messages (1-6 of {"from": "me" or "them", "text"}); bubbles pop in one by one
+- quiz: question, options (2-4 short texts), answer (the number of the right one, starting at 1); a countdown runs, then the answer lights up
+- versus: title?, left and right ({"name", "points": 1-4 short texts}), winner? ("left" or "right")
+- quote: text, by?; only real quotes get a name in "by"
+- countdown: from (a whole number, 3 to 10), text (the word it lands on), title? (a line above, such as "We start in")
+- timeline: title, events (2-5 of {"date", "text"}); date can be a year, a day or a word such as "Then". Only real dates you are sure of
+- table: title, columns (2-3 texts), rows (2-5 lists, each with one short text per column), column? and row? (numbers from 1: a column lights up, a row lights up, both light up one cell)
+- post: name, handle?, text, src? (a photo, as in photo), sub? (a small last line, such as a date). Only for the user's own post or a clearly made-up one. Never put words in a real person's mouth, and never invent likes, views or other counts
+- end: text, sub?
+
+How to write it:
+
+1. Open with the most surprising true thing. No greeting and no "in this video".
+2. One idea per scene. Say it in under 14 words, the way a person talks.
+3. The picture adds to the line. Don't put the same sentence on screen and in "say".
+4. Change the scene type every time. Use 5 to 9 scenes, 20 to 40 seconds in total.
+5. Never invent a number. If a figure is real, give its "source". If it is made up to show an idea, set "source" to "Illustration".
+6. Keep on-screen text short: titles up to 6 words, list items up to 4.</pre></details>
   <section class="stage" aria-label="Preview"><canvas width="1080" height="1920" role="img" aria-label="Video preview"></canvas>
     <div class="side">
       <div class="play"><button id="play">Pause</button><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Place in the video"><time id="time"></time></div>
@@ -173,9 +248,6 @@ dialog { width:min(820px,calc(100vw - 24px)); max-width:none; max-height:calc(10
   <section id="editor" aria-label="Editor">
     <div class="bar"><button id="templates">Templates</button>
       <button id="fresh">Start fresh</button><button id="back" hidden>Bring back my last video</button></div>
-    <details><summary>Let an AI write it</summary><div>
-      <p>Type a topic, copy the prompt into any AI chat, then paste its reply in the JSON tab.</p>
-      <div class="bar"><input type="text" id="topic" aria-label="Video topic" placeholder="Your topic, e.g. why planes avoid Tibet"><button id="prompt">Copy AI prompt</button></div></div></details>
     <div class="tabbar"><div role="tablist" aria-label="Ways to edit"><button role="tab" id="tab-scenes" aria-controls="view-scenes" aria-selected="true">Scenes</button><button role="tab" id="tab-json" aria-controls="view-json" aria-selected="false" tabindex="-1">JSON</button></div><span id="kept"></span></div>
     <div role="tabpanel" id="view-scenes" aria-labelledby="tab-scenes">
       <div id="trouble" class="trouble" hidden><p></p><button>Open the JSON tab</button></div>

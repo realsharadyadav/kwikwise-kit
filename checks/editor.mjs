@@ -18,8 +18,9 @@ export default async function editor(kit, { ok, base, note }) {
   await run(`window.copied = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.copied = t; } } });`);
   await click('#share'); await until('window.copied', 'the link'); const link = await ev('window.copied');
   await kit.go(link.slice(base.length + (link.includes('index.html') ? 10 : 0))); ok(await types() === 'quote,quote,title,end', 'a share link opens the same video', await types());
-  for (const bad of ['#s=', '#s=%%%', link.slice(link.indexOf('#'), -9)]) {
-    await kit.go(bad); ok(/share link does not work/.test(await status()) && await ev(`document.getElementById('json').value`) === mine, `a cut link says so and keeps the work (${bad.slice(0, 8)})`, await status());
+  await kit.go(`#v=${encodeURIComponent('{"scenes":[{"type":"title","text":"100% mine (yes)"}]}')}`); ok((await doc()).scenes[0].text === '100% mine (yes)', 'a link written by an AI opens its video', await status());
+  for (const bad of ['#v=', '#v=%7B%22scenes', '#s=', '#s=%%%', link.slice(link.indexOf('#'), -9)]) {
+    await kit.go(bad); ok(/share link does not work|This link has a mistake/.test(await status()) && await ev(`document.getElementById('json').value`) === mine, `a cut link says so and keeps the work (${bad.slice(0, 8)})`, await status());
   }
 
   await click('#tab-json'); await kit.paste(`${mine.slice(0, 60)}`); ok(/mistake/.test(await status()), 'broken JSON is explained', await status());

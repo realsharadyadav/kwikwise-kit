@@ -1,20 +1,22 @@
 <div align="center">
 
-# Pick scenes. Get a Short.
+# Give a topic. Get a Short.
 
 **A web page that makes short videos from your words, photos and clips. Tall, square or wide. It runs in your browser: nothing to install, no account, and your files are not uploaded.**
 
 **[Open the playground](https://realsharadyadav.github.io/kwikwise-kit/)**
 
-<img src="docs/editor.webp" width="720" alt="The playground: scene cards with the words of a quiz on the left, the moving video on the right, and a Record video button under it">
+<img src="docs/editor.webp" width="720" alt="The first page: Claude, Any AI and By hand on the left, a fan of videos on a dial in the middle, a topic box and an Open Claude button on the right">
 
 </div>
 
-## Three steps to a first video
+## Three ways to start
 
-1. Open the [playground](https://realsharadyadav.github.io/kwikwise-kit/) and tap a video to start from: a quiz, a tips list, a chat story and more. **Empty video** starts with one scene.
-2. Put your words in place of the sample ones. **+ Add scene** adds more. The preview changes as you type.
-3. Press **Record video**. The file lands in your downloads.
+1. **Claude.** Type your topic and press **Open Claude**. Claude reads this page, writes the video, and answers with a link that opens it here. If the message does not appear in Claude, press **Copy message** and paste it. Another AI that can read web pages can do the same: give it `https://realsharadyadav.github.io/kwikwise-kit/` and your topic.
+2. **Any AI.** Type your topic, press **Copy prompt**, and paste the AI's whole answer back into the page.
+3. **By hand.** Turn the dial, tap a video, and put in your own words. No AI.
+
+Then press **Record video**. The file lands in your downloads.
 
 Each scene is a card. Open one to change its words, its caption line and its seconds, or to move, copy or delete it. A deleted scene comes back with **Undo**. Shape, look, colour and the name on top are above the cards.
 
@@ -31,8 +33,6 @@ The page is light or dark like your system. The button at the top right changes 
 - Your takes stay in this browser and are not sent anywhere. **Download JSON** puts them inside the file. **Copy share link** leaves them out.
 
 **Your own clips:** add a **Video clip** scene and press **Choose clip**. The scene becomes as long as the clip, up to 60 seconds. Set **Start at second** to skip the beginning; when the clip ends before the scene does, its last picture stays. Its sound is off until you tick **Play the sound of the clip**. The file stays in your browser and is there again after a reload, but it is never put into the JSON or a share link: someone who opens your link sees "Add a clip" in its place. Which video files work depends on the browser; MP4 (H.264) and WebM are the safe choices.
-
-**With AI:** open **Let an AI write it**, type a topic, and paste the prompt into any AI chat. Paste the reply in the **JSON** tab, then edit it as cards.
 
 ## It is all JSON underneath
 
