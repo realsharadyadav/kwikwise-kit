@@ -1,0 +1,11 @@
+{
+  "look": "light",
+  "scenes": [
+    { "type": "title", "text": "Roz 10 minute ka jaadu", "sec": 2.6, "shatter": true },
+    { "type": "number", "kicker": "ek din me second", "value": 86400, "label": "Sabko barabar milte hain", "sec": 2.8 },
+    { "type": "swap", "title": "Kisko doge?", "swaps": ["Reels", "Kitaab", "Guitar"], "sec": 5 },
+    { "type": "bars", "title": "Saal bhar me kitna?", "items": [{"name": "Roz 30 minute", "value": 182}, {"name": "Roz 20 minute", "value": 121}, {"name": "Roz 10 minute", "value": 60}], "unit": " ghante", "source": "365 din ka hisaab", "sec": 3 },
+    { "type": "steps", "title": "Aaj se shuru", "rows": [{"label": "Ek cheez chuno", "sub": "sirf ek"}, {"label": "Time fix karo", "sub": "roz wahi time"}, {"label": "Reminder on", "toggle": true}], "sec": 4 },
+    { "type": "end", "text": "Bas 10 minute", "sub": "aaj hi shuru karo", "sec": 2.6 }
+  ]
+}

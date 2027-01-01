@@ -1,0 +1,10 @@
+{
+  "look": "cream",
+  "scenes": [
+    { "type": "title", "text": "Same birthday?", "say": "How many people until two share a birthday?" },
+    { "type": "number", "kicker": "people in the room", "value": 23, "label": "Better than even odds", "say": "Just twenty three.", "sec": 2.6 },
+    { "type": "bars", "title": "Chance of a match", "items": [{"name": "50 people", "value": 97}, {"name": "23 people", "value": 51}, {"name": "10 people", "value": 12}], "unit": "%", "source": "365 equally likely birthdays", "say": "At fifty people, it is almost certain.", "sec": 3.2 },
+    { "type": "card", "title": "253 pairs", "sub": "23 people make 253 pairs, and each one can match", "say": "You compare every pair, not just yourself.", "sec": 3 },
+    { "type": "end", "text": "Try it at a party", "sub": "23 people is enough", "say": "Ask around next time." }
+  ]
+}

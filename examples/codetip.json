@@ -1,0 +1,13 @@
+{
+  "look": "dark",
+  "accent": "#A78BFA",
+  "handle": "js tips",
+  "scenes": [
+    { "type": "title", "text": "One line. No duplicates.", "say": "Remove duplicates in one line of JavaScript." },
+    { "type": "code", "file": "before.js", "code": ["const out = [];", "for (const x of list) {", "  if (!out.includes(x)) {", "    out.push(x);", "  }", "}"], "from": 1, "to": 6, "say": "You could write this loop.", "sec": 3 },
+    { "type": "code", "file": "after.js", "code": ["const out = [...new Set(list)];"], "added": [1], "say": "Or let a Set do it.", "sec": 3 },
+    { "type": "terminal", "title": "node", "lines": ["$ node after.js", "in:  [1, 2, 2, 3, 3]", "✓ out: [1, 2, 3]"], "say": "Same order, no repeats.", "sec": 3.2 },
+    { "type": "list", "title": "Good to know", "items": ["Keeps the order", "Works on strings", "Objects match by reference"], "say": "One catch: objects only match if they are the same object." },
+    { "type": "end", "text": "Save this one", "sub": "more tips every week", "sec": 2.4 }
+  ]
+}

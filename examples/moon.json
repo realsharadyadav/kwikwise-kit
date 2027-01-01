@@ -1,0 +1,13 @@
+{
+  "look": "dark",
+  "accent": "#22D3EE",
+  "scenes": [
+    { "type": "title", "text": "Fold paper to the moon", "sec": 2.6, "shatter": true },
+    { "type": "number", "kicker": "folds you need", "value": 42, "label": "That is all", "sec": 2.4 },
+    { "type": "card", "title": "Each fold doubles it", "sub": "starting from 0.1 mm", "tags": ["0.1", "0.2", "0.4", "0.8 mm"], "sec": 2.8 },
+    { "type": "chart", "data": [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024], "label": "First 10 folds", "source": "1,024 times thicker", "sec": 2.6 },
+    { "type": "terminal", "title": "the math", "lines": ["$ python3 fold.py", "42 folds: 439,805 km", "✓ moon: about 384,400 km"], "sec": 3.4 },
+    { "type": "list", "title": "The catch", "items": ["The math is right", "Real paper gives up", "Doubling is wild"], "sec": 3 },
+    { "type": "end", "text": "Small things double", "sub": "send this to a friend", "sec": 2.6 }
+  ]
+}

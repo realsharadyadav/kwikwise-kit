@@ -1,0 +1,12 @@
+{
+  "look": "light",
+  "handle": "your app",
+  "scenes": [
+    { "type": "title", "text": "Your app, in 20 seconds", "sec": 2.6 },
+    { "type": "swap", "title": "Made for", "swaps": ["Students", "Teams", "You"], "sec": 4.8 },
+    { "type": "steps", "title": "How it works", "rows": [{"label": "Sign up", "sub": "one tap"}, {"label": "Add your stuff", "sub": "drag and drop"}, {"label": "Reminders on", "toggle": true}], "sec": 4 },
+    { "type": "bars", "title": "Time per task", "items": [{"name": "The old way", "value": 30}, {"name": "With your app", "value": 5}], "unit": " min", "source": "Illustration", "sec": 2.8 },
+    { "type": "card", "title": "Out now", "sub": "write your one big promise here", "tags": ["iOS", "Android", "Web"], "sec": 2.6 },
+    { "type": "end", "text": "Try it today", "sub": "your-link.example", "sec": 2.8 }
+  ]
+}
