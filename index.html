@@ -125,7 +125,7 @@ dialog { width:min(820px,calc(100vw - 24px)); max-width:none; max-height:calc(10
 /* a phone on its side: the preview stands beside the scenes */
 @media (min-width:560px) and (max-height:500px) {
   html { scroll-padding:8px 0 72px } main,main.wide { grid-template-columns:minmax(0,1fr) 240px; padding:4px 20px 80px; gap:12px 20px } .stage { top:8px; gap:8px }
-  .stage canvas { width:calc((100vh - 210px) * .5625); min-width:48px; border-radius:0 } main.square .stage canvas { width:min(100%,max(90px,100vh - 210px)) } main.wide .stage canvas { width:min(100%,max(170px,(100vh - 210px) * 1.7778)) } .stage :is(#record,#play,#bigger) { min-height:44px; height:44px } #status { max-height:44px } #play { width:64px } .play { gap:8px }
+  .stage canvas { width:calc((100vh - 210px) * .5625); min-width:40px; border-radius:0 } main.square .stage canvas { width:min(100%,max(90px,100vh - 210px)) } main.wide .stage canvas { width:min(100%,max(170px,(100vh - 210px) * 1.7778)) } .stage :is(#record,#play,#bigger) { min-height:44px; height:44px } #status { max-height:44px } #play { width:64px } .play { gap:8px }
   #addscene { bottom:5px; min-height:44px; box-shadow:0 0 0 8px var(--bg) } #toast { bottom:64px } .booth { gap:10px; padding:12px 18px } .booth .say { min-height:1.5em } .booth .line { font-size:24px } .dhead { padding-block:6px }
 }
 @media (max-width:600px) {

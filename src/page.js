@@ -388,7 +388,7 @@ const source = {
 const gallery = createGallery($('gallery'), source);
 const home = createHome({ ...source, $, seen: () => picking() && !document.hidden, names: [...document.querySelectorAll('.tiles [data-template]')].map(b => ({ name: b.dataset.template, title: b.querySelector('span').textContent, scene: Number(b.dataset.scene), at: Number(b.dataset.at) })) });
 function openGallery(byHand = false) {
-  home.way(byHand ? 'hand' : 'claude');
+  if (byHand) home.way('hand');                     // at the start it may come after a first press, so it leaves the way alone
   setPlaying(false); stopAt = null; hideToast(); $('gnote').textContent = ''; $('unpick').hidden = !json.value;
   document.documentElement.classList.add('picking'); scrollTo(0, 0);
 }
