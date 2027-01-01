@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { musicFilter, voiceSpans } from './src/speech.js';
-import { FPS, problems, sizeOf, timeline } from './src/script.js';
+import { FPS, problems, showsPhoto, sizeOf, timeline } from './src/script.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.svg': 'image/svg+xml', '.md': 'text/plain',
@@ -98,7 +98,7 @@ function readScript(file) {
   try { doc = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { fail(`Could not read ${file}: ${e.message}`); }
   const wrong = problems(doc);
   if (wrong.length) fail(`${file} has problems:\n  - ${wrong.join('\n  - ')}`);
-  for (const s of doc.scenes.filter(s => s.type === 'photo' && !/^(https?|data):/i.test(s.src))) {        // a file next to the script
+  for (const s of doc.scenes.filter(s => showsPhoto(s) && !/^(https?|data):/i.test(s.src))) {        // a file next to the script
     const path = resolve(dirname(file), s.src), type = TYPES[extname(path).toLowerCase()];
     if (!type?.startsWith('image/')) fail(`${s.src} is not an image this can read. Use PNG, JPG, WebP, AVIF, GIF or SVG.`);
     if (!existsSync(path)) fail(`Photo not found: ${path}`);

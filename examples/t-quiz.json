@@ -1,0 +1,11 @@
+{
+  "look": "light",
+  "handle": "@you",
+  "scenes": [
+    {"type": "title", "text": "Can you get all three?", "shatter": true, "sec": 2.4},
+    {"type": "quiz", "question": "Write your first question here", "options": ["First answer", "Right answer", "Third answer"], "answer": 2, "sec": 6},
+    {"type": "quiz", "question": "Your second question", "options": ["Right answer", "Wrong answer"], "answer": 1, "sec": 6},
+    {"type": "quiz", "question": "Your hardest question", "options": ["Wrong answer", "Also wrong", "Right answer"], "answer": 3, "sec": 6},
+    {"type": "end", "text": "How many did you get?", "sub": "tell me in the comments", "sec": 2.8}
+  ]
+}

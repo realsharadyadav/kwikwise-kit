@@ -1,0 +1,12 @@
+{
+  "look": "cream",
+  "handle": "@aapka_naam",
+  "scenes": [
+    {"type": "title", "text": "3 tips jo kaam aayengi", "sub": "yahan apna topic likho", "sec": 2.6},
+    {"type": "card", "title": "Pehli tip", "sub": "ek line mein samjhao", "tags": ["aasaan"], "sec": 3},
+    {"type": "card", "title": "Doosri tip", "sub": "yahan apna tareeka likho", "tags": ["roz karo"], "sec": 3},
+    {"type": "card", "title": "Teesri tip", "sub": "sabse zaroori baat yahan", "tags": ["yaad rakho"], "sec": 3},
+    {"type": "list", "title": "Ek baar phir", "items": ["Pehli tip", "Doosri tip", "Teesri tip"], "sec": 3.4},
+    {"type": "end", "text": "Save kar lo", "sub": "baad mein kaam aayega", "sec": 2.6}
+  ]
+}

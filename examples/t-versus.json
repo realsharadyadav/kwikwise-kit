@@ -1,0 +1,12 @@
+{
+  "look": "dark",
+  "accent": "#38BDF8",
+  "handle": "@you",
+  "scenes": [
+    {"type": "title", "text": "This or that?", "shatter": true, "sec": 2.2},
+    {"type": "versus", "title": "Which one is for you?", "left": {"name": "This", "points": ["One good thing", "Another one"]}, "right": {"name": "That", "points": ["One good thing", "Another one"]}, "sec": 4.5},
+    {"type": "table", "title": "Side by side", "columns": ["What", "This", "That"], "rows": [["Price", "Write it", "Write it"], ["Easy to use", "Yes", "Not really"], ["Best for", "Beginners", "Experts"]], "column": 2, "sec": 4.6},
+    {"type": "quote", "text": "Write your own pick here.", "by": "You", "sec": 3.2},
+    {"type": "end", "text": "Which one do you pick?", "sub": "tell me in the comments", "sec": 2.8}
+  ]
+}

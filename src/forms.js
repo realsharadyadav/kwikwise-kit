@@ -2,7 +2,7 @@
 import { SCENES } from './script.js';
 
 /** What a person sees for each scene type. A type missing here still works: it shows its own name. */
-const NAMES = { title: 'Big words', number: 'Big number', card: 'Turning card', list: 'List', quiz: 'Quiz', chat: 'Chat', photo: 'Photo', clip: 'Video clip', versus: 'This or that', quote: 'Quote',
+const NAMES = { title: 'Big words', number: 'Big number', card: 'Turning card', list: 'List', quiz: 'Quiz', chat: 'Chat', photo: 'Photo', clip: 'Video clip', versus: 'This or that', quote: 'Quote', countdown: 'Countdown', timeline: 'Timeline', table: 'Table', post: 'Social post',
   steps: 'How-to steps', bars: 'Bar race', chart: 'Line chart', swap: 'Changing word', terminal: 'Terminal', code: 'Code', end: 'Ending' };
 
 /** Field names in plain words: "type.field" first, then "field", then the field's own name. */
@@ -10,19 +10,22 @@ const LABELS = {
   text: 'Text', title: 'Title', sub: 'Small line under it', label: 'Label', name: 'Name', value: 'Number', source: 'Source', from: 'From', to: 'To', say: 'Caption line', sec: 'Seconds',
   shatter: 'Break into pieces at the end', kicker: 'Small line above', tags: 'Tags', items: 'Items', unit: 'Unit', data: 'Numbers', rows: 'Steps', toggle: 'Show a switch', lines: 'Lines', file: 'File name', code: 'Code',
   added: 'New lines', swaps: 'Words', src: 'Photo', start: 'Start at second', sound: 'Play the sound of the clip', frame: 'How it looks', messages: 'Messages', question: 'Question', options: 'Answers', answer: 'Right answer', left: 'Left side', right: 'Right side', points: 'Points', winner: 'Winner', by: 'Who said it',
+  handle: 'Handle', events: 'Dates', date: 'Date', columns: 'Columns', column: 'Light up a column', row: 'Light up a row', 'countdown.from': 'Count down from', 'countdown.text': 'Word at the end', 'countdown.title': 'Line above', 'events.text': 'What happens', 'table.rows': 'Rows',
+  'post.name': 'Who posts it', 'post.text': 'What the post says', 'post.sub': 'Small line at the bottom', 'post.src': 'Photo',
   'clip.src': 'Clip', 'number.label': 'Words below', 'number.value': 'Number or text', 'bars.items': 'Bars', 'list.items': 'Points', 'terminal.title': 'Window title', 'chat.name': 'Who you talk to', 'code.from': 'Light up from line', 'code.to': 'Light up to line', 'rows.label': 'Step',
 };
 const HINTS = {
   say: 'Shown word by word at the bottom. A longer line makes a longer scene.', data: 'Put a space or comma between numbers.', added: 'Line numbers to mark as new, such as 2, 3.', lines: 'One per line. Start a line with "$ " to type it out.', code: 'One line of code per line.',
   unit: 'Shown after each number, such as % or km.', source: 'Where the numbers come from. Write "Illustration" if they are made up.', by: 'Only for real quotes.', src: 'Choose a photo, or type an image address.',
+  'post.name': 'Only for your own posts or made-up ones. Do not put words in a real person’s mouth.', 'post.src': 'You can leave this empty.', 'post.sub': 'Such as a date. Write likes or views only if they are real.', row: 'With a column too, only that one cell lights up.',
   'clip.src': 'The file stays in this browser. It is not put into the JSON or a share link.', start: 'Skips the beginning. If the clip ends before the scene does, its last picture stays.',
 };
 /** Fields that get a box of a few lines. */
-const LONG = ['say', 'question', 'quote.text', 'messages.text'];
+const LONG = ['say', 'question', 'quote.text', 'messages.text', 'post.text', 'events.text'];
 const CHOICES = { card: 'On a card', full: 'Full screen', phone: 'In a phone', me: 'Me', them: 'Them', left: 'Left side', right: 'Right side' };
 /** What an unset choice means. */
-const UNSET = { winner: 'No winner', frame: 'Automatic' };
-const ONE = { tags: 'tag', items: 'item', rows: 'step', swaps: 'word', messages: 'message', options: 'answer', points: 'point', 'bars.items': 'bar', 'list.items': 'point' };
+const UNSET = { winner: 'No winner', frame: 'Automatic', column: 'None', row: 'None' };
+const ONE = { tags: 'tag', items: 'item', rows: 'step', swaps: 'word', messages: 'message', options: 'answer', points: 'point', 'bars.items': 'bar', 'list.items': 'point', events: 'date', columns: 'column', 'table.rows': 'row' };
 
 /** Ready scenes for "+ Add scene", in the order the picker shows them. */
 const READY = {
@@ -30,6 +33,8 @@ const READY = {
   list: { title: 'Three things', items: ['First', 'Second', 'Third'] }, photo: { src: 'photo.jpg', title: 'Your photo' }, clip: { src: 'clip.mp4', title: 'Your clip', frame: 'full' },
   quiz: { question: 'Your question?', options: ['First', 'Second', 'Third'], answer: 2 }, chat: { name: 'Friend', messages: [{ from: 'them', text: 'Hey!' }, { from: 'me', text: 'Hi, what is up?' }, { from: 'them', text: 'Look at this' }] },
   versus: { title: 'Which one?', left: { name: 'This', points: ['Fast', 'Simple'] }, right: { name: 'That', points: ['Cheap', 'Strong'] }, winner: 'left' }, quote: { text: 'Write your line here.', by: 'You' },
+  countdown: { from: 3, text: 'Go!', title: 'Starting in' }, timeline: { title: 'How it went', events: [{ date: 'First', text: 'Where it started' }, { date: 'Then', text: 'What changed' }, { date: 'Now', text: 'Where it is today' }] },
+  table: { title: 'Side by side', columns: ['What', 'This', 'That'], rows: [['Price', 'Low', 'High'], ['Speed', 'Fast', 'Slow'], ['Size', 'Small', 'Big']], column: 2 }, post: { name: 'Your name', handle: '@you', text: 'Write your post here.', sub: 'Today' },
   steps: { title: 'How to', rows: [{ label: 'Open it', sub: 'start here' }, { label: 'Turn it on', toggle: true }] },
   bars: { title: 'Compare', items: [{ name: 'A', value: 80 }, { name: 'B', value: 50 }], source: 'Illustration' }, chart: { data: [2, 4, 3, 6, 9], label: 'Going up', source: 'Illustration' },
   swap: { title: 'Change a word', swaps: ['One', 'Two', 'Three'] }, terminal: { title: 'terminal', lines: ['$ echo hello', 'hello'] }, code: { file: 'hello.js', code: ["console.log('hello');"] }, end: { text: 'Follow for more', sub: '@you' },
@@ -46,10 +51,10 @@ export const nameOf = type => (Object.hasOwn(NAMES, type) ? NAMES[type] : known(
 /** Every scene type: the picker's order first, then any type that has no ready scene yet. */
 export const types = () => [...new Set([...Object.keys(READY), ...Object.keys(SCENES)])].filter(known);
 
-/** One field as the form needs it. `kind`: text, number, figure, yesno, choice, pick, photo, clip, lines, numbers, list, group, or raw (shown as JSON). */
+/** One field as the form needs it. `kind`: text, number, figure, yesno, choice, pick, photo, clip, lines, numbers, cells (a table row), list, group, or raw (shown as JSON). */
 function field(type, key, [check, want, required = false]) {
   const { kind = 'raw', options, list, min, max, step, item, fields, short } = check;
-  return { key, kind, want, required, ok: v => Boolean(check(v)), label: pickWord(LABELS, type, key) ?? capital(key), long: LONG.includes(key) || LONG.includes(`${type}.${key}`), hint: pickWord(HINTS, type, key), list, min, max, step, short,
+  return { key, kind, want, required, unset: UNSET[key], ok: v => Boolean(check(v)), label: pickWord(LABELS, type, key) ?? capital(key), long: LONG.includes(key) || LONG.includes(`${type}.${key}`), hint: pickWord(HINTS, type, key), list, min, max, step, short,
     ...(options && { options: options.map(value => ({ value, label: CHOICES[value] ?? capital(String(value)) })), unset: UNSET[key] ?? 'Not set' }),
     ...(kind === 'list' && { one: pickWord(ONE, type, key) ?? 'item', item: field(key, 'item', [item, '', true]) }),
     ...(fields && { fields: Object.entries(fields).map(([k, spec]) => field(key === 'item' ? type : key, k, spec)) }) };
@@ -66,6 +71,7 @@ export function toInput(f, v) {
   if (v === undefined || v === null) return '';
   if (f.kind === 'lines') return Array.isArray(v) ? v.join('\n') : String(v);
   if (f.kind === 'numbers') return Array.isArray(v) ? v.join(', ') : String(v);
+  if (f.kind === 'cells') return Array.isArray(v) ? v.join(' | ') : String(v);
   if (f.kind === 'raw' || typeof v === 'object') return JSON.stringify(v);
   return String(v);
 }
@@ -76,6 +82,7 @@ export function fromInput(f, text) {
   if (f.kind === 'number' || f.kind === 'pick') return Number.isFinite(Number(text)) ? Number(text) : text;
   if (f.kind === 'figure') return String(Number(text)) === text.trim() && Number.isFinite(Number(text)) ? Number(text) : text;
   if (f.kind === 'lines') return text.split('\n');
+  if (f.kind === 'cells') return text.split(' | ');
   if (f.kind === 'numbers') { const list = text.split(/[\s,;]+/).filter(Boolean).map(Number); return list.every(Number.isFinite) ? list : text; }
   if (f.kind === 'raw') try { return JSON.parse(text); } catch { return text; }
   return text;
@@ -99,9 +106,10 @@ function starter(f, before) {
   if (f.kind === 'group') return Object.fromEntries(f.fields.filter(x => x.required).map(x => [x.key, starter(x, before?.[x.key])]));
   if (f.kind === 'list') return Array.from({ length: Math.max(1, f.min) }, () => starter(f.item));
   if (f.kind === 'choice') return f.options[(f.options.findIndex(o => o.value === before) + 1) % f.options.length].value;
-  if (f.kind === 'number') return 50;
+  if (f.kind === 'number') return Math.min(f.max ?? 50, 50);
   if (f.kind === 'pick') return 1;
   if (f.kind === 'yesno') return false;
+  if (f.kind === 'cells') return (before ?? ['', '']).map(() => 'New');
   if (f.kind === 'numbers') return [1, 2, 3];
   if (f.kind === 'lines') return ['New line'];
   if (f.kind === 'photo') return 'photo.jpg';
@@ -112,19 +120,27 @@ function starter(f, before) {
 export const widen = (f, v) => (v && typeof v === 'object' ? v : f.short ? { [f.short]: v ?? '' } : {});
 export const narrow = (f, v) => (f.short && Object.keys(v).every(k => k === f.short) ? v[f.short] ?? '' : v);
 
-export function addItem(f, owner) {
+/** The rows of a table when `f` is its columns: [row, row, …]. */
+const rowsUnder = (f, owner, form) => form.filter(x => x.item?.kind === 'cells' && x.item.list === f.key && Array.isArray(owner[x.key])).flatMap(x => owner[x.key]).filter(Array.isArray);
+export function addItem(f, owner, form = []) {
   const list = Array.isArray(owner[f.key]) ? owner[f.key] : [];
   if (list.length >= f.max) return;
   list.push(f.item.kind === 'text' ? `New ${f.one}` : starter(f.item, list.at(-1)));
   owner[f.key] = list;
+  for (const r of rowsUnder(f, owner, form)) r.push('');
 }
 /** Take an entry out. An answer that points into the list keeps pointing at the same entry. */
 export function removeItem(f, owner, i, form = []) {
   const list = owner[f.key];
   if (f.required && list.length <= f.min) return;
   list.splice(i, 1);
+  for (const r of rowsUnder(f, owner, form)) r.splice(i, 1);
   if (list.length < f.min) delete owner[f.key];
-  for (const p of form) if (p.kind === 'pick' && p.list === f.key && owner[p.key] > 1 && owner[p.key] > i) owner[p.key]--;
+  for (const p of form) {
+    if (p.kind !== 'pick' || p.list !== f.key) continue;
+    if (!p.required && owner[p.key] === i + 1) delete owner[p.key];
+    else if (owner[p.key] > 1 && owner[p.key] > i) owner[p.key]--;
+  }
 }
 
 /** A ready scene of this type. A type with nothing ready gets one made from its required fields. */
@@ -135,9 +151,9 @@ export function readyScene(type, made = !Object.hasOwn(READY, type)) {
 /** The words that tell one scene from another. */
 export function summary(s) {
   const first = v => (Array.isArray(v) ? v.find(x => typeof x === 'string' && x.trim()) : v);
-  const list = { number: [s.value, s.label], versus: [s.title ?? [s.left?.name, s.right?.name].filter(Boolean).join(' or ')], terminal: [first(s.lines)], chat: [s.name, s.messages?.[0]?.text], clip: [s.title || s.src], photo: [s.title || (String(s.src).startsWith('data:') ? 'A photo' : s.src)] }[s.type]
+  const list = { number: [s.value, s.label], versus: [s.title ?? [s.left?.name, s.right?.name].filter(Boolean).join(' or ')], terminal: [first(s.lines)], chat: [s.name, s.messages?.[0]?.text], post: [s.name, s.text], clip: [s.title || s.src], photo: [s.title || (String(s.src).startsWith('data:') ? 'A photo' : s.src)] }[s.type]
     ?? [formOf(s.type).filter(f => f.required).map(f => first(s[f.key])).find(v => typeof v === 'string' && v.trim()) ?? s.say];
-  return list.filter(v => ['string', 'number'].includes(typeof v) && v !== '').join(s.type === 'chat' ? ': ' : ' ').slice(0, 120);
+  return list.filter(v => ['string', 'number'].includes(typeof v) && v !== '').join(['chat', 'post'].includes(s.type) ? ': ' : ' ').slice(0, 120);
 }
 
 /** Put a scene in, before the closing one unless it is a closing one. Returns where it went. */

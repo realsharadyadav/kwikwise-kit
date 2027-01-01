@@ -12,13 +12,13 @@
 
 ## Make one in a minute
 
-1. Open the [playground](https://realsharadyadav.github.io/kwikwise-kit/) and press **Start fresh**, or start from an example.
-2. Press **+ Add scene**, tap a picture, and type your words. The preview changes as you type.
+1. Open the [playground](https://realsharadyadav.github.io/kwikwise-kit/) and tap a video to start from: a quiz, a tips list, a chat story and more. **Empty video** starts with one scene.
+2. Put your words in place of the sample ones. **+ Add scene** adds more. The preview changes as you type.
 3. Press **Record video**. The file lands in your downloads.
 
 Each scene is a card. Open one to change its words, its caption line and its seconds, or to move, copy or delete it. A deleted scene comes back with **Undo**. Shape, look, colour and the name on top are above the cards.
 
-**Your work is kept in your browser** if you reload or come back later. Nothing is uploaded. If the browser has no room for a big photo or clip, the page names the file it could not keep. **Start fresh** opens an empty video and keeps the last one behind **Bring back my last video**.
+**Your work is kept in your browser** if you reload or come back later. Nothing is uploaded. If the browser has no room for a big photo or clip, the page names the file it could not keep. **Templates** brings the first page back. When you open another video, the one you were working on stays behind **Bring back my last video**.
 
 **Photos and sound:** a photo scene has its own **Choose photo** button. **Add sound** plays your music, or one long voice file, and records it into the video. **Fit video to sound** then stretches the scenes so both end together; the sound is not kept after a reload. An image address works only if its site allows other pages to use it.
 
@@ -76,6 +76,10 @@ Add music, or one long voice file, with `--audio music.mp3`. It gets quieter und
 | `quiz` | A countdown runs, then the answer lights up |
 | `versus` | Two sides meet, and one can win |
 | `quote` | A quote appears word by word |
+| `countdown` | Counts down from 3 to 10 and lands on a word |
+| `timeline` | Dated steps appear along a line |
+| `table` | Two or three columns, with one column, row or cell lit up |
+| `post` | A social post card in the kit's own design, for your own or made-up posts |
 | `end` | The closing card |
 
 Every field is listed in [PROMPT.md](PROMPT.md), the same text the AI gets. There are three looks: `dark`, `cream` and `light`, which gives every scene its own pastel. Any of them takes an `accent` colour.

@@ -51,7 +51,7 @@ export function createCards(list, on) {
     else if (f.kind === 'choice' || f.kind === 'pick') {
       input = el('select', { ...about, onchange: change });
       const fill = () => {
-        const options = f.kind === 'choice' ? f.options : (Array.isArray(owner[f.list]) ? owner[f.list] : []).map((t, i) => ({ value: i + 1, label: `${i + 1}: ${t}` }));
+        const options = f.kind === 'choice' ? f.options : (Array.isArray(owner[f.list]) ? owner[f.list] : []).map((t, i) => ({ value: i + 1, label: `${i + 1}: ${[t].flat()[0]}` }));
         const now = String(read() ?? '');
         input.replaceChildren(...(f.required && options.some(o => String(o.value) === now) ? [] : [new Option(f.required ? 'Choose one' : f.unset, '')]), ...options.map(o => new Option(o.label, o.value)));
         input.value = options.some(o => String(o.value) === now) ? now : '';
@@ -85,6 +85,19 @@ export function createCards(list, on) {
     return f.kind === 'list' ? listField(f, owner, save, form) : control(f, () => owner[f.key], write, { form, owner });
   });
 
+  const lessButton = (f, name, off, run) => el('button', { type: 'button', class: 'less', 'aria-label': `Remove ${name.toLowerCase()}`, title: 'Remove', disabled: off, onclick: run }, '×');
+  /** One row of a table: a small input under each column. */
+  function cellsRow(f, owner, values, i, name, form, save, remember, again) {
+    const columns = owner[f.item.list] ?? [], row = Array.isArray(values[i]) ? values[i] : [];
+    return el('div', { class: 'entry', role: 'group', 'aria-label': name },
+      el('div', { class: 'cells' }, ...columns.map((c, n) => {
+        const input = el('input', { type: 'text', autocomplete: 'off', 'aria-label': `${name}, ${c || `column ${n + 1}`}`, placeholder: c, oninput: e => { row[n] = e.target.value; values[i] = row; save(); touched(); } });
+        input.value = String(row[n] ?? '');
+        return input;
+      })),
+      lessButton(f, name, f.required && values.length <= f.min, () => { remember(); removeItem(f, owner, i, form); again(b => (b.querySelectorAll('.less:not(:disabled)')[Math.min(i, values.length - 1)] ?? b.querySelector('.more')).focus()); }));
+  }
+
   function listField(f, owner, save, form) {
     const box = el('fieldset', { class: 'list', 'data-list': f.key }), values = Array.isArray(owner[f.key]) ? owner[f.key] : [];
     const again = focus => { save(); touched(); draw(); focus(list.querySelectorAll(`[data-list="${f.key}"]`)[place]); };
@@ -93,14 +106,14 @@ export function createCards(list, on) {
     box.append(el('legend', {}, f.label), ...values.map((v, i) => {
       const name = `${f.one[0].toUpperCase()}${f.one.slice(1)} ${i + 1}`, set = x => { values[i] = x; save(); };
       const inner = f.item.kind === 'group' && widen(f.item, v);
+      if (f.item.kind === 'cells') return cellsRow(f, owner, values, i, name, form, save, remember, again);
       return el('div', { class: `entry${inner ? ' big' : ''}`, role: inner ? 'group' : undefined, 'aria-label': inner ? name : undefined },
         ...(inner ? inputs(f.item.fields, inner, () => set(narrow(f.item, inner))) : [control(f.item, () => values[i], set, { name, quiet: true })]),
-        el('button', { type: 'button', class: 'less', 'aria-label': `Remove ${name.toLowerCase()}`, title: 'Remove', disabled: f.required && values.length <= f.min,
-          onclick: () => { remember(); removeItem(f, owner, i, form); again(b => (b.querySelectorAll('.less:not(:disabled)')[Math.min(i, values.length - 1)] ?? b.querySelector('.more')).focus()); } }, '×'));
+        lessButton(f, name, f.required && values.length <= f.min, () => { remember(); removeItem(f, owner, i, form); again(b => (b.querySelectorAll('.less:not(:disabled)')[Math.min(i, values.length - 1)] ?? b.querySelector('.more')).focus()); }));
     }));
     const full = values.length >= f.max;
     box.append(el('button', { type: 'button', class: 'more', disabled: full,
-      onclick: () => { remember(); addItem(f, owner); again(b => { const entry = [...b.querySelectorAll('.entry')].at(-1); const x = entry.querySelector('input,textarea') ?? entry.querySelector('select'); x.focus(); x.select?.(); }); } }, full ? `${f.max} is the most` : `+ Add ${f.one}`));
+      onclick: () => { remember(); addItem(f, owner, form); again(b => { const entry = [...b.querySelectorAll('.entry')].at(-1); const x = entry.querySelector('input,textarea') ?? entry.querySelector('select'); x.focus(); x.select?.(); }); } }, full ? `${f.max} is the most` : `+ Add ${f.one}`));
     return box;
   }
 

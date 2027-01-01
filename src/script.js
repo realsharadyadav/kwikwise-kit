@@ -26,6 +26,8 @@ const TEXT = [isText, 'text', true], TEXT_ = [isText, 'text'];
 const row = is('group', v => isText(v) || (v && isText(v.label)), { fields: { label: TEXT, sub: TEXT_, toggle: [isBool, 'true or false'] }, short: 'label' });
 const message = is('group', v => v && ['me', 'them'].includes(v.from) && isText(v.text), { fields: { from: [oneOf('me', 'them'), '"me" or "them"', true], text: TEXT } });
 const side = is('group', v => v && isText(v.name) && (v.points === undefined || listOf(isText, 1, 4)(v.points)), { fields: { name: TEXT, points: [listOf(isText, 1, 4), 'a list of 1-4 short texts'] } });
+const event = is('group', v => v && isText(v.date) && isText(v.text), { fields: { date: TEXT, text: TEXT } });
+const cells = is('cells', v => Array.isArray(v) && v.length >= 2 && v.length <= 3 && v.every(x => isLine(x) || isNum(x)), { list: 'columns' });      // one row of a table
 const bar = is('group', v => v && isText(v.name) && isNum(v.value) && v.value >= 0, { fields: { name: TEXT, value: [is('number', v => isNum(v) && v >= 0), 'a number, 0 or more', true] } });
 
 /** Scene types: field → [check, what it should be, required]. */
@@ -49,8 +51,16 @@ export const SCENES = {
   quiz: { question: TEXT, options: [listOf(isText, 2, 4), 'a list of 2-4 texts', true], answer: [isPick('options'), 'the number of the right option, starting at 1', true] },
   versus: { title: TEXT_, left: [side, '{name, points: 1-4 short texts}', true], right: [side, '{name, points: 1-4 short texts}', true], winner: [oneOf('left', 'right'), '"left" or "right"'] },
   quote: { text: TEXT, by: TEXT_ },
+  countdown: { from: [is('number', v => Number.isInteger(v) && v >= 3 && v <= 10, { min: 3, max: 10, step: 1 }), 'a whole number from 3 to 10', true], text: TEXT, title: TEXT_ },
+  timeline: { title: TEXT, events: [listOf(event, 2, 5), 'a list of 2-5 {date, text}', true] },
+  table: { title: TEXT, columns: [listOf(isText, 2, 3), 'a list of 2-3 texts', true], rows: [listOf(cells, 2, 5), 'a list of 2-5 rows, each a list with one text per column', true],
+    column: [isPick('columns'), 'the number of a column, starting at 1'], row: [isPick('rows'), 'the number of a row, starting at 1'] },
+  post: { name: TEXT, handle: TEXT_, text: TEXT, src: [isPhoto, 'an image file name or URL'], sub: TEXT_ },
   end: { text: TEXT, sub: TEXT_ },
 };
+
+/** Whether a scene shows a photo from its `src`. */
+export const showsPhoto = s => s?.type === 'photo' || (s?.type === 'post' && s.src !== undefined);
 
 /** Stretches of talking in a take: [[from, to], …], one after the other. */
 const isSpeech = v => Array.isArray(v) && v.length <= 200 && v.every((p, i) => Array.isArray(p) && p.length === 2 && p.every(isNum) && p[0] >= (v[i - 1]?.[1] ?? 0) && p[1] > p[0]);
@@ -78,6 +88,10 @@ export function problems(doc) {
     if (s.voice !== undefined && !isText(s.voice)) out.push(`${at}: "voice" must be the name of a sound file.`);
     if (s.speech !== undefined && !isSpeech(s.speech)) out.push(`${at}: "speech" must be a list of [from, to] in seconds, one after the other.`);
     if (s.type === 'quiz' && Array.isArray(s.options) && s.answer > s.options.length) out.push(`${at} (quiz): "answer" is ${s.answer}, but there are only ${s.options.length} options.`);
+    if (s.type === 'table' && Array.isArray(s.columns) && Array.isArray(s.rows)) {
+      s.rows.forEach((r, n) => { if (Array.isArray(r) && r.length !== s.columns.length) out.push(`${at} (table): row ${n + 1} has ${r.length} texts, but there are ${s.columns.length} columns.`); });
+      for (const [k, list] of [['column', s.columns], ['row', s.rows]]) if (s[k] > list.length) out.push(`${at} (table): "${k}" is ${s[k]}, but there are only ${list.length} ${k}s.`);
+    }
     if (s.type === 'code' && isNum(s.from) && isNum(s.to) && s.from > s.to) out.push(`${at} (code): "from" must not be after "to".`);
   });
   if (!out.length && timeline(doc).dur > MAX_SECONDS) out.push(`The video is longer than ${MAX_SECONDS} seconds.`);
@@ -85,7 +99,8 @@ export function problems(doc) {
 }
 
 /** Seconds a scene needs to be read, when it has no "sec". */
-const needs = s => ({ photo: 3, clip: 4, versus: 4, quiz: 5.5, chat: 1.2 + 1.1 * (s.messages?.length || 0), quote: 1.6 + 0.3 * String(s.text).split(/\s+/).length }[s.type] || 2.4);
+const needs = s => ({ photo: 3, clip: 4, versus: 4, quiz: 5.5, chat: 1.2 + 1.1 * (s.messages?.length || 0), quote: 1.6 + 0.3 * String(s.text).split(/\s+/).length,
+  countdown: 1.4 + 0.8 * s.from, timeline: 1.4 + 0.8 * (s.events?.length || 0), table: 2 + 0.6 * (s.rows?.length || 0), post: Math.min(12, 2.2 + 0.25 * String(s.text).split(/\s+/).length) }[s.type] || 2.4);
 
 /** The second of a clip to show `local` seconds into its scene. After its end, the last frame stays. */
 export const clipTime = (s, local, length) => Math.max(0, Math.min((s.start || 0) + Math.max(0, local), length - 0.001));

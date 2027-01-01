@@ -1,0 +1,12 @@
+{
+  "look": "dark",
+  "accent": "#FB7185",
+  "handle": "@you",
+  "scenes": [
+    {"type": "photo", "src": "hills.svg", "title": "Name of your trip", "sub": "choose your own photos", "frame": "full", "sec": 3},
+    {"type": "photo", "src": "sea.svg", "title": "Day one", "frame": "full", "sec": 2.8},
+    {"type": "photo", "src": "city.svg", "title": "Day two", "frame": "full", "sec": 2.8},
+    {"type": "photo", "src": "hills.svg", "title": "The best part", "sub": "write why", "sec": 3},
+    {"type": "end", "text": "Where to next?", "sec": 2.6}
+  ]
+}

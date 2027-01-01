@@ -124,3 +124,24 @@ test('full storage: words are saved first and the lost photos are named', () => 
   assert.deepEqual(createStore(null).save({ now: work('a.jpg') }, photos), { saved: false, lost: ['a.jpg'] });
   assert.deepEqual(createStore(null).load(), { now: null, before: null, photos: new Map() });
 });
+
+test('a table keeps one cell per column', () => {
+  const table = readyScene('table'), form = formOf('table'), columns = find('table', 'columns'), rows = find('table', 'rows');
+  table.column = 2; table.row = 3;
+  removeItem(columns, table, 0, form);
+  assert.deepEqual([table.columns, table.rows[0], table.column], [['This', 'That'], ['Low', 'High'], 1]);
+  addItem(columns, table, form);
+  assert.ok(table.rows.every(r => r.length === 3));
+  addItem(rows, table, form);
+  assert.equal(table.rows.at(-1).length, 3);
+  removeItem(rows, table, 2, form);
+  assert.equal(table.row, undefined, 'the lit row is gone');
+  assert.deepEqual(problems({ scenes: [table] }), []);
+});
+
+test('the gallery names templates that exist, with a scene to show', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), tiles = [...html.matchAll(/data-template="([\w-]+)"(?: data-scene="(\d+)")?/g)];
+  assert.equal(tiles.filter(x => x[2]).length, 10);
+  for (const [, name, scene] of tiles) { const doc = JSON.parse(readFileSync(new URL(`${name}.json`, dir))); if (scene) assert.ok(doc.scenes[scene - 1], name); }
+  assert.deepEqual(readdirSync(dir).filter(f => f.endsWith('.json') && !tiles.some(x => `${x[1]}.json` === f)), [], 'every example can be opened');
+});

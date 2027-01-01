@@ -1,0 +1,11 @@
+{
+  "look": "light",
+  "handle": "@aapka_naam",
+  "scenes": [
+    {"type": "chat", "name": "Dost", "messages": [{"from": "them", "text": "Ek baat bataun?"}, {"from": "me", "text": "Haan, bolo"}, {"from": "them", "text": "Yahan kahani shuru karo"}], "sec": 5},
+    {"type": "chat", "name": "Dost", "messages": [{"from": "me", "text": "Phir kya hua?"}, {"from": "them", "text": "Yahan twist likho"}, {"from": "me", "text": "Sach mein?!"}], "sec": 5},
+    {"type": "title", "text": "Aur phir...", "shatter": true, "sec": 2.2},
+    {"type": "quote", "text": "Yahan kahani ka end likho.", "sec": 3.2},
+    {"type": "end", "text": "Part 2 chahiye?", "sub": "comment mein batao", "sec": 2.6}
+  ]
+}

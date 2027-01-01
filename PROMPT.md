@@ -24,6 +24,10 @@ Scene types and their fields (? means optional):
 - quiz: question, options (2-4 short texts), answer (the number of the right one, starting at 1); a countdown runs, then the answer lights up
 - versus: title?, left and right ({"name", "points": 1-4 short texts}), winner? ("left" or "right")
 - quote: text, by?; only real quotes get a name in "by"
+- countdown: from (a whole number, 3 to 10), text (the word it lands on), title? (a line above, such as "We start in")
+- timeline: title, events (2-5 of {"date", "text"}); date can be a year, a day or a word such as "Then". Only real dates you are sure of
+- table: title, columns (2-3 texts), rows (2-5 lists, each with one short text per column), column? and row? (numbers from 1: a column lights up, a row lights up, both light up one cell)
+- post: name, handle?, text, src? (a photo, as in photo), sub? (a small last line, such as a date). Only for the user's own post or a clearly made-up one. Never put words in a real person's mouth, and never invent likes, views or other counts
 - end: text, sub?
 
 How to write it:

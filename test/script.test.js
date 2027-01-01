@@ -33,6 +33,14 @@ test('mistakes are named in plain words', () => {
   assert.match(problems(one({ type: 'bars', title: 'x', items: [{ name: 'a', value: -1 }, { name: 'b', value: 2 }] }))[0], /"items" must be/);
   assert.match(problems({ accent: 'red', ...one({ type: 'end', text: 'x' }) })[0], /accent/);
   assert.match(problems(one({ type: 'quiz', question: 'x', options: ['a', 'b'], answer: 3 }))[0], /only 2 options/);
+  for (const from of [2, 11, 4.5, '5']) assert.match(problems(one({ type: 'countdown', from, text: 'x' }))[0], /"from" must be a whole number/);
+  const table = { type: 'table', title: 'x', columns: ['a', 'b'], rows: [['1', 2], ['', '4']] };
+  assert.deepEqual(problems(one(table)), []);
+  assert.match(problems(one({ ...table, rows: [['1', '2'], ['3', '4', '5']] }))[0], /row 2 has 3 texts, but there are 2 columns/);
+  assert.match(problems(one({ ...table, column: 3 }))[0], /only 2 columns/);
+  assert.match(problems(one({ ...table, row: 0 }))[0], /"row" must be/);
+  assert.match(problems(one({ type: 'timeline', title: 'x', events: [{ date: '1', text: 'a' }] }))[0], /2-5/);
+  assert.match(problems(one({ type: 'post', text: 'x' }))[0], /needs "name"/);
   assert.match(problems(one({ type: 'photo', src: 'a.jpg', frame: 'round' }))[0], /"frame" must be/);
   assert.match(problems(one({ type: 'end', text: 'x', sec: 0 }))[0], /"sec"/);
   assert.match(problems({ scenes: Array(4).fill({ type: 'end', text: 'x', sec: 60 }) })[0], /longer than/);

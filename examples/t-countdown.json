@@ -1,0 +1,12 @@
+{
+  "look": "dark",
+  "accent": "#F472B6",
+  "handle": "@you",
+  "scenes": [
+    {"type": "title", "text": "Your event", "sub": "write the day and the place", "sec": 2.4},
+    {"type": "post", "name": "Your name", "handle": "@you", "text": "Something is coming. Write your news here.", "sub": "Today", "sec": 3.8},
+    {"type": "list", "title": "What to expect", "items": ["First surprise", "Second surprise", "Third surprise"], "sec": 3.4},
+    {"type": "countdown", "from": 5, "title": "We start in", "text": "Let's go!", "sec": 5.6},
+    {"type": "end", "text": "See you there", "sub": "write your link or place", "sec": 2.8}
+  ]
+}

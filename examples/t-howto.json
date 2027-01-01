@@ -1,0 +1,12 @@
+{
+  "look": "cream",
+  "handle": "@you",
+  "scenes": [
+    {"type": "title", "text": "How to do your thing", "sub": "in three easy steps", "sec": 2.6},
+    {"type": "steps", "title": "What you need", "rows": ["First thing", "Second thing", "Third thing"], "sec": 3.6},
+    {"type": "card", "title": "Step 1", "sub": "write what to do first", "sec": 3},
+    {"type": "card", "title": "Step 2", "sub": "write what comes next", "sec": 3},
+    {"type": "card", "title": "Step 3", "sub": "write how to finish", "sec": 3},
+    {"type": "end", "text": "Done!", "sub": "save this for later", "sec": 2.6}
+  ]
+}

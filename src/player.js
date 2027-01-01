@@ -3,7 +3,7 @@ import { LOOKS, look, useLook, stage, shot, captions, pop, shake, txt, panel, sp
   clamp, lerp, seg, eo } from './motion.js';
 import { settings, chartCloseup } from './scenekit.js';
 import { codeKit } from './codekit.js';
-import { problems, sizeOf, timeline } from './script.js';
+import { problems, showsPhoto, sizeOf, timeline } from './script.js';
 
 // The shape being drawn. Tall is the original layout; square and wide are `flat` and get a layout of their own.
 let W = 1080, H = 1920, flat = false, wide = false, named = false;
@@ -43,6 +43,9 @@ function fit(cx, text, maxW, { px = 150, min = 48, maxLines = 4, maxH = Infinity
     if (px <= min || (lines.length <= maxLines && lines.length * px * 1.14 <= maxH && lines.every(l => cx.measureText(l).width <= maxW))) return { lines, px };
   }
 }
+
+/** Fit several texts at one size. Only a text that is much too long for it gets smaller than the rest. */
+function fitAll(cx, texts, maxW, opts) { const all = texts.map(t => fit(cx, t, maxW, opts).px), px = Math.max(Math.min(...all), Math.round(Math.max(...all) * 0.65)); return texts.map(t => fit(cx, t, maxW, { ...opts, px })); }
 
 function lines(cx, block, x, y, color, opts = {}) {
   const lh = block.px * 1.14, top = y - (block.lines.length - 1) * lh / 2;
@@ -98,6 +101,8 @@ function photoBox(s) {
   return { cx: body.mid, cy: body.cy - under / 2, maxW: body.w - 20, maxH: body.h - under, head, subAt: wide ? null : [W / 2, body.y + body.h - 22] };
 }
 const tallPhotoBox = s => (s.sub && s.words.length ? { cy: s.title ? 850 : 790, maxH: 740 } : { cy: 920 - (s.sub ? 40 : 0) - (s.title ? 0 : 60), maxH: s.sub ? 820 : 920 });
+/** The room for a post card. */
+const postBox = s => (flat ? area(s) : { w: 940, h: s.words.length ? 1080 : 1180, mid: W / 2, cy: s.words.length ? 840 : 880 });
 
 const DRAW = {
   chat(cx, s, t, art) {
@@ -383,6 +388,115 @@ const DRAW = {
     if (flat) cx.scale(z, z);
     K.codeView({ file: s.file, code, x: (full - w) / 2, y: box.cy - h / 2, w, h, from, to, added: s.added || [], t, t0: 0.2, k: seg(t, 0, 0.3), px });
   },
+  countdown(cx, s, t) {
+    const land = Math.min(s.len * 0.5, clamp(s.len * 0.3, 0.6, 1.4)), each = (s.len - land) / s.from, n = Math.floor(t / each), after = t - s.from * each;
+    const box = flat ? area(s) : { x: 70, y: 300, w: 940, h: s.words.length ? 1080 : 1180, mid: W / 2 }, strip = s.title ? (flat ? 120 : 190) : 0, h = box.h - strip, cy = box.y + strip + h / 2, R = Math.min(360, h * 0.46);
+    if (s.title) headline(cx, s.title, { ...box, h: strip - 20, cy: box.y + strip / 2 - 10 }, t, { px: flat ? 72 : 92, min: 30, maxLines: wide ? 1 : 2 });
+    if (n < s.from) {
+      const at = t - n * each, text = String(s.from - n), k = lerp(1.45, 1, eo(at / Math.min(0.28, each * 0.5)));
+      cx.save(); cx.translate(box.mid, cy); cx.lineWidth = R * 0.075; cx.lineCap = 'round';
+      cx.strokeStyle = look.track; cx.beginPath(); cx.arc(0, 0, R, 0, 7); cx.stroke();
+      cx.strokeStyle = look.accent; if (look.glow) { cx.shadowColor = look.accent; cx.shadowBlur = 30; }
+      cx.beginPath(); cx.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, 1 - at / each)); cx.stroke(); cx.shadowBlur = 0;
+      cx.scale(k, k); txt(cx, text, 0, R * 0.03, R * (text.length > 1 ? 0.9 : 1.2), look.ink, { alpha: seg(at, 0, 0.12), glow: look.glow ? 20 : 0 });
+      cx.restore();
+      return;
+    }
+    const [dx, dy] = shake(after, 0.02, 16), p = eo(seg(after, 0, 0.8));
+    cx.save(); cx.translate(box.mid + dx, cy + dy);
+    for (let i = 0; i < 3; i++) { const q = eo(seg(after, i * 0.08, 0.7 + i * 0.08)); if (q > 0 && q < 1) { cx.globalAlpha = (1 - q) * 0.7; cx.strokeStyle = look.accent; cx.lineWidth = 18 * (1 - q); cx.beginPath(); cx.arc(0, 0, R * (0.5 + q * 1.1), 0, 7); cx.stroke(); } }
+    for (let i = 0; i < 18; i++) {                                     // bits that fly out of the last number
+      const a = i * 2.4, far = R * (0.5 + (i * 37 % 10) / 9) * p * 1.3, size = 12 + i * 7 % 12;
+      cx.save(); cx.globalAlpha = 1 - seg(after, 0.35, 0.95); cx.fillStyle = look.colors ? hue(i)[0] : [look.accent, look.hot, look.good][i % 3];
+      cx.translate(Math.cos(a) * far, Math.sin(a) * far + after * after * 120); cx.rotate(after * 5 + i); cx.fillRect(-size / 2, -size / 2, size, size); cx.restore();
+    }
+    cx.globalAlpha = 1;
+    const k = pop(after); cx.scale(k, k); lines(cx, fit(cx, s.text, box.w, { px: 230, min: 40, maxLines: 3, maxH: h * 0.9 }), 0, 0, look.accent, { max: box.w, glow: look.glow ? 24 : 0 });
+    cx.restore();
+  },
+  timeline(cx, s, t) {
+    const n = s.events.length, step = Math.min(0.8, (s.len - 1.1) / n), box = flat ? area(s) : { x: 80, y: 300, w: 920, h: s.words.length ? 1080 : 1180, mid: W / 2 }, strip = flat ? 125 : 210, y0 = box.y + strip + (flat ? 15 : 30), h = box.h - strip - (flat ? 15 : 30);
+    headline(cx, s.title, { ...box, h: strip - 15, cy: box.y + strip / 2 - 8 }, t, { px: flat ? 76 : 92, maxLines: wide ? 1 : 2 });
+    const start = i => 0.35 + i * step, color = i => (look.colors ? hue(i)[0] : look.accent);
+    const dot = (x, y, i) => { const k = pop(t - start(i)); if (k <= 0) return; cx.save(); cx.translate(x, y); cx.scale(k, k); cx.fillStyle = color(i); if (look.glow) { cx.shadowColor = color(i); cx.shadowBlur = 26; } cx.beginPath(); cx.arc(0, 0, 22, 0, 7); cx.fill(); cx.shadowBlur = 0; cx.fillStyle = look.ground; cx.beginPath(); cx.arc(0, 0, 9, 0, 7); cx.fill(); cx.restore(); };
+    const reach = clamp((t - start(0)) / (step * (n - 1)), 0, 1);       // how far the line has come, first dot to last
+    const rail = (x0, y0, x1, y1) => { cx.lineWidth = 8; cx.lineCap = 'round'; cx.strokeStyle = look.track; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x1, y1); cx.stroke(); if (reach > 0) { cx.strokeStyle = look.accent; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(lerp(x0, x1, reach), lerp(y0, y1, reach)); cx.stroke(); } };
+    if (wide) {
+      const col = Math.min(560, box.w / n), x = i => box.mid + (i - (n - 1) / 2) * col, whens = fitAll(cx, s.events.map(e => e.date), col - 30, { px: 44, min: 20, maxLines: 2, maxH: 90, font: MONO }), whats = fitAll(cx, s.events.map(e => e.text), col - 40, { px: 64, min: 22, maxLines: 6, maxH: h - 185 });
+      const tall = b => Math.max(...b.map(v => v.lines.length * v.px * 1.14)), ry = y0 + Math.max(0, (h - tall(whens) - tall(whats) - 95) * 0.45) + tall(whens) + 45;
+      rail(x(0), ry, x(n - 1), ry);
+      s.events.forEach((e, i) => {
+        const k = eo(seg(t, start(i) + 0.05, start(i) + 0.4)); dot(x(i), ry, i);
+        if (k <= 0) return;
+        const when = whens[i], what = whats[i];
+        lines(cx, when, x(i), ry - 45 - when.lines.length * when.px * 0.57, color(i), { font: MONO, alpha: k, max: col - 30 });
+        lines(cx, what, x(i), ry + 50 + what.lines.length * what.px * 0.57 + (1 - k) * 40, look.ink, { alpha: k, max: col - 40 });
+      });
+      return;
+    }
+    const row = Math.min(flat ? 200 : 260, h / n), x = box.x + 34, tx = x + 66, w = box.x + box.w - tx, top = y0 + (h - row * n) / 2, datePx = Math.min(flat ? 36 : 42, row * 0.24), y = i => top + i * row + datePx * 0.7;
+    const whens = fitAll(cx, s.events.map(e => e.date), w, { px: datePx, min: 20, maxLines: 1, font: MONO }), whats = fitAll(cx, s.events.map(e => e.text), w, { px: 72, min: 22, maxLines: 3, maxH: row - datePx * 1.5 - 18 });
+    rail(x, y(0), x, y(n - 1));
+    s.events.forEach((e, i) => {
+      const k = eo(seg(t, start(i) + 0.05, start(i) + 0.4)); dot(x, y(i), i);
+      if (k <= 0) return;
+      const what = whats[i], push = (1 - k) * 90;
+      lines(cx, whens[i], tx + push, y(i), color(i), { font: MONO, align: 'left', alpha: k, max: w });
+      lines(cx, what, tx + push, y(i) + datePx * 0.8 + 4 + what.lines.length * what.px * 0.57, look.ink, { align: 'left', alpha: k, max: w });
+    });
+  },
+  table(cx, s, t) {
+    const box = flat ? area(s) : { x: 60, y: 300, w: 960, h: s.words.length ? 1080 : 1180, mid: W / 2 }, strip = flat ? 125 : 200, n = s.columns.length, count = s.rows.length + 1;
+    headline(cx, s.title, { ...box, h: strip - 20, cy: box.y + strip / 2 - 10 }, t, { px: flat ? 76 : 92, maxLines: wide ? 1 : 2 });
+    const w = Math.min(box.w, 1500), rh = Math.min(flat ? 125 : 165, (box.h - strip - 10) / count), h = rh * count, x0 = box.mid - w / 2, y0 = box.y + strip + (box.h - strip - h) / 2, cw = w / n;
+    const inn = eo(seg(t, 0.1, 0.45)), step = Math.min(0.28, (s.len * 0.5) / count), lit = eo(seg(t, 0.55 + count * step, 0.95 + count * step)), c = (s.column ?? 0) - 1, r = (s.row ?? 0) - 1, both = c >= 0 && r >= 0;
+    cx.save(); cx.globalAlpha *= inn; cx.translate(0, (1 - inn) * 90);
+    panel(cx, x0, y0, w, h, { r: 40, shadow: 40 });
+    cx.beginPath(); cx.roundRect(x0, y0, w, h, 40); cx.save(); cx.clip();
+    cx.fillStyle = look.accent + '22'; cx.fillRect(x0, y0, w, rh);
+    cx.fillStyle = look.track; for (let i = 1; i < count; i++) cx.fillRect(x0, y0 + i * rh - 1.5, w, 3);
+    cx.restore();
+    if (lit > 0 && (c >= 0 || r >= 0)) {
+      const bx = c >= 0 ? x0 + c * cw : x0, bw = c >= 0 ? cw : w, by = r >= 0 ? y0 + (r + 1) * rh : y0, bh = r >= 0 ? rh : h, grow = both ? pop(t - 0.55 - count * step) : 1, edge = both ? 6 : 0;
+      cx.save(); cx.globalAlpha *= lit; cx.translate(bx + bw / 2, by + bh / 2); cx.scale(grow, grow);
+      cx.beginPath(); cx.roundRect(-bw / 2 + edge, -bh / 2 + edge, bw - edge * 2, bh - edge * 2, both ? 24 : 40);
+      cx.fillStyle = both ? look.accent : look.accent + '2E'; if (look.glow) { cx.shadowColor = look.accent; cx.shadowBlur = both ? 40 : 0; } cx.fill(); cx.shadowBlur = 0;
+      if (!both) { cx.strokeStyle = look.accent; cx.lineWidth = 7; cx.stroke(); }
+      cx.restore();
+    }
+    const sized = (row, px) => fitAll(cx, row, cw - 56, { px, min: 20, maxLines: 3, maxH: rh - 20 }), top = sized(s.columns, 50), body = sized(s.rows.flat(), 50);
+    const cell = (v, i, j, color, block) => {
+      if (String(v).trim() === '') return;
+      const k = eo(seg(t, 0.3 + j * step, 0.6 + j * step)), left = i === 0, room = cw - 56;
+      lines(cx, block, left ? x0 + 36 : x0 + (i + 0.5) * cw, y0 + (j + 0.5) * rh + (1 - k) * 24, color, { align: left ? 'left' : 'center', alpha: k, max: room });
+    };
+    s.columns.forEach((v, i) => cell(v, i, 0, look.accent, top[i]));
+    s.rows.forEach((row, j) => row.forEach((v, i) => cell(v, i, j + 1, both && i === c && j === r && lit > 0.5 ? '#FFFFFF' : i ? look.ink : look.dim, body[j * n + i])));
+    cx.restore();
+  },
+  post(cx, s, t, art) {
+    const { w, h, pad, textW, block, th, pic, side } = art, box = postBox(s), inn = eo(seg(t, 0, 0.45)), x = -w / 2 + pad, y = -h / 2 + pad;
+    cx.save(); cx.globalAlpha *= inn; cx.translate(box.mid, box.cy + (1 - inn) * 160 + Math.sin(t * 1.6) * 6); cx.rotate((1 - inn) * 0.04);
+    panel(cx, -w / 2, -h / 2, w, h, { r: 44, shadow: 50 });
+    cx.save(); cx.beginPath(); cx.roundRect(-w / 2, -h / 2, w, h, 44); cx.clip(); cx.fillStyle = look.accent; cx.fillRect(-w / 2, -h / 2, 12, h); cx.restore();
+    const k = pop(t - 0.2);
+    cx.save(); cx.translate(x + 48, y + 48); cx.scale(k, k); cx.rotate(-0.06); cx.fillStyle = look.accent; cx.beginPath(); cx.roundRect(-48, -48, 96, 96, 26); cx.fill(); txt(cx, [...s.name.trim()][0].toUpperCase(), 0, 3, 54, '#FFFFFF'); cx.restore();
+    const nameW = textW - 126, name = fit(cx, s.name, nameW, { px: 48, min: 24, maxLines: 1 });
+    lines(cx, name, x + 126, y + (s.handle ? 28 : 48), look.ink, { align: 'left', max: nameW });
+    if (s.handle) lines(cx, fit(cx, s.handle, nameW, { px: 32, min: 20, maxLines: 1, font: MONO }), x + 126, y + 76, look.dim, { align: 'left', font: MONO, max: nameW });
+    const pace = Math.min(0.16, (s.len * 0.45) / block.lines.length), lh = block.px * 1.14;
+    block.lines.forEach((l, i) => { const p = eo(seg(t, 0.35 + i * pace, 0.7 + i * pace)); txt(cx, l, x, y + 128 + lh * (i + 0.5) + (1 - p) * 26, block.px, look.ink, { align: 'left', alpha: p, max: textW }); });
+    if (pic) {
+      const p = eo(seg(t, 0.45 + block.lines.length * pace * 0.5, 0.95 + block.lines.length * pace * 0.5));
+      cx.save(); cx.globalAlpha *= p; cx.drawImage(pic, side ? w / 2 - pad - art.pw : x, side ? -art.ph / 2 : y + 128 + th + 30 + (1 - p) * 40); cx.restore();
+    }
+    if (s.sub) {
+      const low = h / 2 - pad - 16, a = seg(t, 0.8, 1.1);
+      cx.save(); cx.globalAlpha *= a; cx.fillStyle = look.track; cx.fillRect(x, low - 38, textW, 3); cx.restore();
+      lines(cx, fit(cx, s.sub, textW, { px: 32, min: 20, maxLines: 1, font: MONO }), x, low + 2, look.dim, { align: 'left', font: MONO, alpha: a, max: textW });
+    }
+    cx.restore();
+  },
   end(cx, s, t) {
     const [dx, dy] = shake(t, 0.2, 16);
     cx.translate(dx, dy);
@@ -456,6 +570,20 @@ const PREPARE = {
     const k = Math.min((flat ? maxW - 28 : maxW) / iw, (maxH - 28) / ih), w = Math.round(iw * k), h = Math.round(ih * k);
     return made(w + 108, h + 108, c => { panel(c, 40, 40, w + 28, h + 28, { r: 44, shadow: 36 }); paint(c, 54, 54, w, h, 32); });
   },
+  post(s, { photos }) {
+    const probe = document.createElement('canvas').getContext('2d'), box = postBox(s), photo = photos.get(s.src), has = showsPhoto(s), side = wide && has, pad = 56;
+    const iw = photo?.naturalWidth || 4, ih = photo?.naturalHeight || 3, w = wide ? (side ? Math.min(1560, box.w) : Math.min(1240, box.w)) : box.w, textW = side ? Math.round(w * 0.52) - pad : w - pad * 2;
+    const foot = s.sub ? 76 : 0, room = box.h - pad * 2 - 128 - foot, block = fit(probe, s.text, textW, { px: has && !side ? 58 : 80, min: 22, maxLines: 14, maxH: has && !side ? room * 0.48 : room }), th = Math.ceil(block.lines.length * block.px * 1.14);
+    const pw = side ? w - textW - pad * 2 - 50 : textW, free = side ? box.h - pad * 2 : room - th - 30, ph = has ? Math.round(Math.min(free, pw * ih / iw)) : 0;
+    const h = side ? Math.max(ph + pad * 2, pad * 2 + 128 + th + foot) : pad * 2 + 128 + th + foot + (has ? ph + 30 : 0);
+    const draw = (c, a, b) => {
+      c.beginPath(); c.roundRect(0, 0, a, b, 30); c.clip();
+      const k = Math.max(a / iw, b / ih);
+      if (photo) { c.drawImage(photo, (a - iw * k) / 2, (b - ih * k) / 2, iw * k, ih * k); return; }
+      c.fillStyle = look.accent + '33'; c.fillRect(0, 0, a, b); txt(c, 'Add a photo', a / 2, b / 2, 54, look.ink, { max: a - 40 });
+    };
+    return { w, h, pad, textW, block, th, side, pw, ph, pic: has && sprite(pw, ph, draw) };
+  },
   clip(s, media, i) { return PREPARE.photo(s, media, i); },
   title(s) {
     const probe = document.createElement('canvas').getContext('2d'), box = flat ? area(s) : { w: 940 }, block = fit(probe, s.text.toUpperCase(), box.w, { px: 190, maxLines: flat ? 3 : 4, ...(flat && { maxH: box.h - (s.sub ? 130 : 20) }) });
@@ -491,7 +619,7 @@ const loading = new Map();
 export async function loadPhotos(doc, resolve = src => src) {
   const found = new Map();
   if (problems(doc).length) return found;
-  await Promise.all(doc.scenes.filter(s => s.type === 'photo').map(async ({ src }) => {
+  await Promise.all(doc.scenes.filter(showsPhoto).map(async ({ src }) => {
     const url = resolve(src);
     if (!loading.has(url)) {
       const img = new Image();
@@ -516,7 +644,7 @@ export function createPlayer(canvas, doc, { photos = new Map(), clips = new Map(
     ...(doc.accent && { accent: doc.accent, colors: colors?.map(c => [doc.accent, ...c.slice(1)]) }),
   }));
   const art = scenes.map((s, i) => { setLook(i); return PREPARE[s.type]?.(s, { photos, clips }, i); });
-  const missing = [...new Set(scenes.filter((s, i) => (s.type === 'photo' && !photos.has(s.src)) || (s.type === 'clip' && !clips.has(i))).map(s => s.src))];
+  const missing = [...new Set(scenes.filter((s, i) => (showsPhoto(s) && !photos.has(s.src)) || (s.type === 'clip' && !clips.has(i))).map(s => s.src))];
 
   function draw(time) {
     const t = clamp(time, 0, dur - 1e-6), i = Math.max(0, scenes.findLastIndex(s => s.t0 <= t)), s = scenes[i], local = t - s.t0;

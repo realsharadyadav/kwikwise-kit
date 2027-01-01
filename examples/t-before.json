@@ -1,0 +1,12 @@
+{
+  "look": "cream",
+  "accent": "#0F766E",
+  "handle": "@you",
+  "scenes": [
+    {"type": "title", "text": "Before and after", "sub": "write what you changed", "sec": 2.4},
+    {"type": "photo", "src": "before.svg", "title": "Before", "sub": "choose your own photo", "sec": 3.2},
+    {"type": "photo", "src": "after.svg", "title": "After", "sub": "choose your own photo", "sec": 3.2},
+    {"type": "steps", "title": "What I did", "rows": [{"label": "First step", "sub": "write it here"}, {"label": "Second step", "sub": "write it here"}, {"label": "Last step", "sub": "write it here"}], "sec": 4.2},
+    {"type": "end", "text": "Your turn", "sub": "show me yours", "sec": 2.6}
+  ]
+}

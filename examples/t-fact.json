@@ -1,0 +1,12 @@
+{
+  "look": "dark",
+  "accent": "#34D399",
+  "handle": "@you",
+  "scenes": [
+    {"type": "title", "text": "Did you know?", "shatter": true, "sec": 2.2},
+    {"type": "card", "title": "Write your fact here", "sub": "one short line that surprises", "sec": 3.2},
+    {"type": "timeline", "title": "How it happened", "events": [{"date": "First", "text": "Where it starts"}, {"date": "Then", "text": "What changes"}, {"date": "So", "text": "Why it is true"}], "sec": 4.4},
+    {"type": "quote", "text": "Say it again in simple words.", "sec": 3.2},
+    {"type": "end", "text": "Tell a friend", "sub": "write where you read it", "sec": 2.8}
+  ]
+}

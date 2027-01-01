@@ -27,6 +27,13 @@ details { border:1px solid var(--line); border-radius:12px; padding:0 16px; back
 #kept { align-self:center; font-size:13px; color:var(--dim); text-align:right }
 [role=tabpanel] { display:grid; gap:14px; min-width:0 }
 
+/* templates */
+html.picking :is(.stage,#editor,.ifedit), html:not(.picking) :is(#gallery,.ifpick) { display:none }
+#gallery { grid-column:1/-1; display:grid; gap:16px; min-width:0 } .ghead { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px } #galleryh:focus { outline:none } #gnote:empty { display:none } #gnote { color:var(--bad) }
+.tiles { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:16px } .tiles li { display:grid; min-width:0 }
+.tiles button { display:grid; grid-template-rows:auto auto 1fr; gap:4px; text-align:left; padding:8px 8px 14px; border-radius:16px; min-width:0 } .tiles span { padding:6px 6px 0; font-size:16px } .tiles small { padding:0 6px; font-weight:400; font-size:13px; line-height:1.35; color:var(--dim) }
+.tiles canvas,.tiles .plus { width:100%; height:auto; aspect-ratio:4/5; object-fit:cover; object-position:50% 22%; border-radius:10px; background:#2b211a } .tiles canvas { opacity:.35; transition:opacity .25s } .tiles canvas.drawn { opacity:1 } .tiles .plus { display:grid; place-items:center; grid-row:1/3; width:52px; aspect-ratio:1; font-size:32px; font-weight:400; color:var(--hot); padding:0 } .tiles li:last-child { grid-column:1/-1 } .tiles #blank { grid-template:auto auto/auto 1fr; gap:0 10px; align-content:center; padding:8px } #blank span:not(.plus) { padding-top:4px }
+
 /* look, colour, name */
 html { scroll-padding:16px 0 84px }
 .looks { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:flex-end } .looks > * { border:0; padding:0; margin:0; min-width:0 } .looks legend, .looks label.head { padding:0; display:block; font-size:13px; color:var(--dim); margin-bottom:5px }
@@ -49,6 +56,7 @@ html { scroll-padding:16px 0 84px }
 .row { display:flex; gap:8px } .row input { flex:1; min-width:0 } .row button { flex:none }
 fieldset { border:0; margin:0; padding:0; min-width:0; display:grid; gap:8px } legend { padding:0 0 6px; font-size:14px } .group { border-left:3px solid var(--line); padding-left:14px; gap:12px } .group > legend { font-weight:700 }
 .entry { display:flex; gap:6px; align-items:flex-start } .entry > .field { flex:1 } .entry.big { position:relative; display:grid; gap:10px; border:1px solid var(--line); border-radius:12px; padding:12px 58px 12px 12px } .entry.big .less { position:absolute; right:6px; top:6px }
+.cells { flex:1; min-width:0; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px } .cells input { min-width:0; padding:11px 10px }
 .less { width:44px; padding:0; font-size:20px; color:var(--dim); background:none; border-color:transparent } .more { justify-self:start; background:none; border-style:dashed; color:var(--dim) } .more:hover:not(:disabled) { color:var(--ink) }
 #addscene { position:sticky; bottom:12px; z-index:4; width:100%; min-height:54px; font-size:18px; background:#2a1508; border:2px dashed var(--hot); color:#ffb27a; box-shadow:0 0 0 12px #0c090899 } #addscene:hover { background:#3d1e0a }
 .trouble { border:1px solid var(--bad); border-radius:12px; padding:16px; display:grid; gap:12px; justify-items:start } .trouble p { color:var(--ink); overflow-wrap:anywhere }
@@ -85,17 +93,40 @@ dialog { width:min(820px,calc(100vw - 24px)); max-height:calc(100vh - 32px); max
 }
 @media (max-width:900px) and (max-height:480px) { .stage { position:static } html { scroll-padding-top:0 } }
 @media (max-width:600px) {
+  .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px } .tiles button { padding:6px 6px 12px } .tiles button,.tiles span { font-size:15px }
   .card:not(.on) .tools { display:none } .card.on .top { display:block } .open { width:100% } .tools { padding:0 10px 6px; gap:6px } .tools button { flex:1; width:auto; border-color:var(--line); padding:7px 0 6px; gap:3px } .tools button span:last-child { display:block; font-size:12px }
   button,select,input,textarea { font-size:16px } .tools button { font-size:12px } #handle { width:100% } .looks > :last-child { width:100% } .looks .set label { padding:0 10px } .field.short > * { width:100% !important } .row { flex-wrap:wrap } .row input { flex-basis:100% } .grid { grid-template-columns:repeat(3,1fr); gap:8px; padding:12px } .grid[data-shape='16:9'] { grid-template-columns:repeat(2,1fr) } .grid button { font-size:13px; padding:5px 4px 8px }
   .booth .keys button { flex:1 1 28% } .booth .keys .next { margin-left:0 }
 }
 </style>
+<script>
+// Before the first paint: someone with no video yet sees the templates.
+try { if (!/^#s=/.test(location.hash) && !localStorage.getItem('kwikwise-kit:now')) throw 0; } catch { document.documentElement.classList.add('picking'); }
+</script>
 </head>
 <body>
 <main>
   <header><span>kwikwise-kit</span><a href="https://github.com/realsharadyadav/kwikwise-kit">GitHub</a></header>
   <section><h1>Pick scenes.<br><b>Get a Short.</b></h1>
-    <p>Tap a scene and change its words. The video is drawn live as you type.</p></section>
+    <p class="ifedit">Tap a scene and change its words. The video is drawn live as you type.</p><p class="ifpick">Pick a video, then change its words. It is made in your browser, and your work stays there.</p></section>
+  <section id="gallery" aria-labelledby="galleryh">
+    <div class="ghead"><h2 id="galleryh" tabindex="-1">Choose a video to start from</h2><button id="unpick" hidden>Back to my video</button></div>
+    <p id="gnote" role="status"></p>
+    <ul class="tiles">
+      <li><button data-template="t-quiz" data-scene="2"><canvas width="270" height="480" aria-hidden="true"></canvas><span>Quiz</span><small>Three questions, one right answer each</small></button></li>
+      <li><button data-template="t-tips" data-scene="1"><canvas width="270" height="480" aria-hidden="true"></canvas><span>Tips list</span><small>In Hinglish</small></button></li>
+      <li><button data-template="product" data-scene="3"><canvas width="270" height="480" aria-hidden="true"></canvas><span>Product launch</span><small>Show what your app or product does</small></button></li>
+      <li><button data-template="t-versus" data-scene="2"><canvas width="270" height="480" aria-hidden="true"></canvas><span>This or that</span><small>Two things side by side</small></button></li>
+      <li><button data-template="t-before" data-scene="3"><canvas width="270" height="480" aria-hidden="true"></canvas><span>Before and after</span><small>With two of your photos</small></button></li>
+      <li><button data-template="t-chat" data-scene="1"><canvas width="270" height="480" aria-hidden="true"></canvas><span>Chat story</span><small>In Hinglish</small></button></li>
+      <li><button data-template="t-countdown" data-scene="4" data-at="0.5"><canvas width="270" height="480" aria-hidden="true"></canvas><span>Countdown to an event</span><small>News, then 5, 4, 3, 2, 1</small></button></li>
+      <li><button data-template="t-howto" data-scene="2"><canvas width="270" height="480" aria-hidden="true"></canvas><span>How-to</span><small>What you need, then three steps</small></button></li>
+      <li><button data-template="t-fact" data-scene="3"><canvas width="270" height="480" aria-hidden="true"></canvas><span>A fact, explained</span><small>Say it, then show why</small></button></li>
+      <li><button data-template="t-slides" data-scene="2"><canvas width="270" height="480" aria-hidden="true"></canvas><span>Photo slideshow</span><small>Your photos, full screen</small></button></li>
+      <li><button id="blank"><span class="plus" aria-hidden="true">+</span><span>Empty video</span><small>Start with one scene</small></button></li>
+    </ul>
+    <details><summary>More examples</summary><div><div class="bar"><button data-template="launch">Launch</button><button data-template="moon">Fold paper to the moon</button><button data-template="birthday">Same birthday?</button><button data-template="photo">Photos</button><button data-template="quiz">Quiz</button><button data-template="chat">Chat</button><button data-template="codetip">Code tip</button><button data-template="habit">10 minute habit (Hinglish)</button><button data-template="light">Light look (Hinglish)</button><button data-template="clip">Your own clip</button><button data-template="square">Square</button><button data-template="wide">Wide</button><button data-template="explainer">Explainer</button><button data-template="howto">How-to</button></div></div></details>
+  </section>
   <section class="stage" aria-label="Preview"><canvas width="1080" height="1920" role="img" aria-label="Video preview"></canvas>
     <div class="side">
       <div class="play"><button id="play">Pause</button><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Place in the video"><time id="time"></time></div>
@@ -103,7 +134,7 @@ dialog { width:min(820px,calc(100vw - 24px)); max-height:calc(100vh - 32px); max
       <div id="status" role="status"></div>
     </div></section>
   <section id="editor" aria-label="Editor">
-    <div class="bar"><select id="example" aria-label="Start from an example"><option value="">Start from an example…</option><option value="launch">Example: launch</option><option value="moon">Example: fold paper to the moon</option><option value="birthday">Example: same birthday?</option><option value="photo">Example: photos</option><option value="quiz">Example: quiz</option><option value="chat">Example: chat</option><option value="product">Example: your app launch</option><option value="codetip">Example: code tip</option><option value="habit">Example: 10 minute habit (Hinglish)</option><option value="light">Example: light look (Hinglish)</option><option value="clip">Example: your own clip</option><option value="square">Example: square</option><option value="wide">Example: wide</option><option value="explainer">Example: explainer</option><option value="howto">Example: how-to</option></select>
+    <div class="bar"><button id="templates">Templates</button>
       <button id="fresh">Start fresh</button><button id="back" hidden>Bring back my last video</button></div>
     <details><summary>Let an AI write it</summary><div>
       <p>Type a topic, copy the prompt into any AI chat, then paste its reply in the JSON tab.</p>
@@ -136,9 +167,10 @@ dialog { width:min(820px,calc(100vw - 24px)); max-height:calc(100vh - 32px); max
 <script type="module">
 import { LOOKS } from './src/motion.js';
 import { createPlayer, loadPhotos } from './src/player.js';
-import { MAX_SECONDS, SIZES, problems, sizeOf, timeline } from './src/script.js';
+import { MAX_SECONDS, SIZES, problems, showsPhoto, sizeOf, timeline } from './src/script.js';
 import { clipBox, clipSeconds, follow, loadClips, openClip, seekTo, startProblem } from './src/clips.js';
 import { createCards, createPicker, restOf } from './src/editor.js';
+import { createGallery } from './src/gallery.js';
 import { FRESH, addScene, createStore, filesIn, moveScene, nameOf, parse, pretty, put, readyScene } from './src/forms.js';
 import { createRecorder } from './src/recorder.js';
 import { fitLengths, musicLevel, voiceSpans } from './src/speech.js';
@@ -194,6 +226,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !re
 addEventListener('pagehide', () => { if (saving) keep(); });
 /** Open another video. The one it replaces can be brought back. */
 async function replace(text, isEdited = false) {
+  closeGallery();
   if (edited) before = { text: json.value, edited };
   else if (shared && stored.now?.edited) before = stored.now;
   if (shared) { shared = false; history.replaceState(null, '', location.pathname + location.search); }
@@ -219,10 +252,10 @@ async function update() {
     if (!playing && cards.open >= 0) { t = restAt(cards.open); } else if (stopAt !== null && cards.open >= 0) stopAt = endAt(cards.open);
     t = Math.min(t, player.dur - 0.01);
     player.draw(t); cards.recheck(); lacking = '';
-    for (const s of player.scenes) if (s.type === 'photo' && player.missing.includes(s.src) && !/^(https?|data):/i.test(s.src)) gone.add(s.src);
-    const at = player.scenes.findIndex((s, i) => (s.type === 'photo' && !photos.has(s.src)) || (s.type === 'clip' && !videos.has(i))), late = startProblem(script, videos), mute = player.scenes.findIndex(s => s.voice && !spoken.has(s.voice));
+    for (const s of player.scenes) if (showsPhoto(s) && player.missing.includes(s.src) && !/^(https?|data):/i.test(s.src)) gone.add(s.src);
+    const at = player.scenes.findIndex((s, i) => (showsPhoto(s) && !photos.has(s.src)) || (s.type === 'clip' && !videos.has(i))), late = startProblem(script, videos), mute = player.scenes.findIndex(s => s.voice && !spoken.has(s.voice));
     if (at >= 0) {
-      const what = player.scenes[at].type; lacking = `Scene ${at + 1} needs a ${what}. Open it and press Choose ${what}.`; say(lacking);
+      const what = player.scenes[at].type === 'clip' ? 'clip' : 'photo'; lacking = `Scene ${at + 1} needs a ${what}. Open it and press Choose ${what}.`; say(lacking);
     } else if (late) { lacking = late; say(late, true);
     } else if (mute >= 0) { lacking = `Scene ${mute + 1} has a voice that is not in this browser. Open it and press Record again, or Remove voice.`; say(lacking, true);
     } else say(`${player.scenes.length} scenes, ${player.dur.toFixed(1)} s`);
@@ -414,8 +447,8 @@ async function addPhoto(file, into) {
   let name = file.name || 'photo';
   for (let n = 2; uploads.has(name); n++) name = `${n}-${file.name || 'photo'}`;
   needDoc(); uploads.set(name, c.toDataURL('image/webp', 0.9));
-  const empty = s => s?.type === 'photo' && !uploads.has(s.src) && !/^(https?|data):/i.test(s.src);
-  const at = doc.scenes[into]?.type === 'photo' ? into : doc.scenes.findIndex(empty);      // fill an empty spot first
+  const empty = s => showsPhoto(s) && !uploads.has(s.src) && !/^(https?|data):/i.test(s.src);
+  const at = ['photo', 'post'].includes(doc.scenes[into]?.type) ? into : doc.scenes.findIndex(empty);      // fill an empty spot first
   if (at < 0) { await insert({ type: 'photo', src: name, title: 'Your photo' }); return; }
   doc.scenes[at].src = name; json.value = pretty(doc); touch(); await reveal(at);
 }
@@ -484,13 +517,31 @@ for (const r of document.getElementsByName('look')) r.onchange = () => { doc.loo
 $('accent').oninput = e => { doc.accent = e.target.value.toUpperCase(); drawAccent(); changed(); };
 $('ownaccent').onclick = () => { delete doc.accent; drawAccent(); changed(); $('accent').focus(); };
 $('handle').oninput = e => { put(doc, 'handle', e.target.value.trim() || undefined); changed(); };
-$('example').onchange = async e => {
-  const name = e.target.value;
-  if (!name) return;
-  try { await replace(await example(name)); if (before) toast('Your last video is kept.', 'Bring it back', bringBack); } catch (err) { say(err.message, true); }
-};
-$('fresh').onclick = async () => {
-  $('example').value = ''; await replace(pretty(structuredClone(FRESH)));
+// Templates: what someone without a video sees first
+const texts = new Map(), templateText = name => { if (!texts.has(name)) { const got = example(name); texts.set(name, got); got.catch(() => texts.delete(name)); } return texts.get(name); };
+const picking = () => document.documentElement.classList.contains('picking');
+let choosing = '';
+const gallery = createGallery($('gallery'), {
+  load: async name => JSON.parse(await templateText(name)), photoUrl: samples,
+  async pick(name) {
+    choosing = name; $('gnote').textContent = '';
+    try {
+      const text = await templateText(name);
+      if (choosing !== name || !picking()) return;                     // another one was pressed meanwhile
+      await replace(text); cards.show(0, { focus: true });
+      if (before) toast('Your last video is kept.', 'Bring it back', bringBack);
+    } catch { $('gnote').textContent = 'This video did not load. Check your connection and press it again.'; }
+  },
+});
+function openGallery() {
+  setPlaying(false); stopAt = null; hideToast(); $('gnote').textContent = ''; $('unpick').hidden = !json.value;
+  document.documentElement.classList.add('picking'); scrollTo(0, 0);
+}
+function closeGallery() { choosing = ''; gallery.stop(); if (picking()) { document.documentElement.classList.remove('picking'); scrollTo(0, 0); } }
+$('templates').onclick = () => { openGallery(); $('galleryh').focus({ preventScroll: true }); };
+$('unpick').onclick = () => { closeGallery(); $('templates').focus(); };
+$('fresh').onclick = $('blank').onclick = async () => {
+  await replace(pretty(structuredClone(FRESH)));
   cards.show(0, { focus: true });
   if (before) toast('Started fresh. Your last video is kept.', 'Bring it back', bringBack);
 };
@@ -498,7 +549,7 @@ $('fresh').onclick = async () => {
 async function bringBack() {
   if (!before) return;
   const { text } = before;
-  before = null; $('example').value = ''; await replace(text, true); $('tab-scenes').focus();
+  before = null; await replace(text, true); $('tab-scenes').focus();
 }
 $('back').onclick = bringBack;
 $('addscene').onclick = () => { try { needDoc(); openPicker(); } catch (e) { say(e.message, true); } };
@@ -589,8 +640,8 @@ async function start() {
     edited = stored.now.edited === true; json.value = stored.now.text; readBox(); if (!doc) view = 'json';
     await show(stored.now.text);
     if (edited) $('kept').textContent = 'Saved in this browser';
-  } else await show(await example('launch'));
-  if (bad) say(bad, true);
+  } else openGallery();
+  if (bad && picking()) $('gnote').textContent = bad; else if (bad) say(bad, true);
 }
 requestAnimationFrame(now => { last = now; loop(now); });
 start().catch(e => say(e.message, true));
