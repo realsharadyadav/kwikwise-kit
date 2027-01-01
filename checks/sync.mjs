@@ -9,7 +9,7 @@ const FPS = 30, LONG = 2, BITS = 6;                     // 60 pictures need six 
 export default async function sync(kit, { ok, dir, ffmpeg, note, browser }) {
   const clip = join(dir, 'bars.mp4');
   ffmpeg('-f', 'lavfi', '-i', `color=black:s=180x320:r=${FPS}:d=${LONG}`, '-vf', `geq=lum='if(mod(floor(N/pow(2,floor(X/30))),2),235,16)':cb=128:cr=128`, '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '10', clip);
-  await kit.go(); await kit.click('#blank'); await kit.paste({ scenes: [{ type: 'clip', src: 'x.mp4', frame: 'full', sec: LONG }] });
+  await kit.go(); await kit.click('#way-hand'); await kit.click('#blank'); await kit.paste({ scenes: [{ type: 'clip', src: 'x.mp4', frame: 'full', sec: LONG }] });
   await kit.give('#video', 'bars.mp4', 'video/mp4', readFileSync(clip));
   await kit.until(`/^1 scenes/.test(document.getElementById('status').textContent)`, 'the clip');
   await new Promise(done => setTimeout(done, 1200));                          // the preview is now in the middle of the clip

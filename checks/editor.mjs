@@ -2,7 +2,7 @@
 export default async function editor(kit, { ok, base, note }) {
   const { ev, run, until, click, doc, status } = kit, types = async () => (await doc()).scenes.map(s => s.type).join();
   const act = (i, what) => run(`document.querySelectorAll('#cards > li')[${i}].querySelector('[data-do=${what}]').click()`);
-  await kit.go(); await click('#blank'); await until(`document.querySelectorAll('#cards > li').length === 2`);
+  await kit.go(); await click('#way-hand'); await click('#blank'); await until(`document.querySelectorAll('#cards > li').length === 2`);
   await kit.paste({ look: 'cream', scenes: [{ type: 'title', text: 'One' }, { type: 'quote', text: 'Two' }, { type: 'end', text: 'Three' }] });
   await act(0, 'down'); ok(await types() === 'quote,title,end', 'a scene moves', await types());
   await act(0, 'copy'); ok(await types() === 'quote,quote,title,end', 'a scene is copied', await types());
