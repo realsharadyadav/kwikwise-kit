@@ -1,6 +1,9 @@
 // The script format: validation and timing. No DOM here, so it runs in Node and in the browser.
 
 export const W = 1080, H = 1920, FPS = 30, MAX_SECONDS = 180;
+/** The shapes a video can have: [width, height]. */
+export const SIZES = { '9:16': [W, H], '1:1': [1080, 1080], '16:9': [1920, 1080] };
+export const sizeOf = doc => SIZES[doc?.size] ?? SIZES['9:16'];
 
 // Every check also says what kind of value it wants, so the playground can build a form from SCENES.
 const is = (kind, check, more) => Object.assign(check, { kind, ...more });
@@ -11,6 +14,8 @@ const isBool = is('yesno', v => typeof v === 'boolean');
 const oneOf = (...options) => is('choice', v => options.includes(v), { options });
 const listOf = (item, min, max, kind = 'list') => is(kind, v => Array.isArray(v) && v.length >= min && v.length <= max && v.every(x => item(x)), { item, min, max });
 const isPhoto = is('photo', v => isText(v));
+const isClip = is('clip', v => isText(v));
+const isStart = is('number', v => isNum(v) && v >= 0, { min: 0, step: 0.1 });
 const isFigure = is('figure', v => isText(v) || isNum(v));                  // 1200 or "1,200+"
 const isCode = is('lines', v => isText(v) || listOf(isLine, 1, 200)(v));
 const isPick = list => is('pick', v => Number.isInteger(v) && v >= 1, { list });   // the number of an entry in another field
@@ -36,6 +41,8 @@ export const SCENES = {
   swap: { title: TEXT, swaps: [listOf(isText, 2, 4), 'a list of 2-4 words', true] },
   photo: { src: [isPhoto, 'an image file name or URL', true], title: TEXT_, sub: TEXT_,
     frame: [oneOf('card', 'full', 'phone'), '"card", "full" or "phone"'] },
+  clip: { src: [isClip, 'a video file name or URL', true], title: TEXT_, sub: TEXT_,
+    frame: [oneOf('card', 'full', 'phone'), '"card", "full" or "phone"'], start: [isStart, 'a number of seconds, 0 or more'], sound: [isBool, 'true or false'] },
   chat: { name: TEXT, messages: [listOf(message, 1, 6), 'a list of 1-6 {from: "me" or "them", text}', true] },
   quiz: { question: TEXT, options: [listOf(isText, 2, 4), 'a list of 2-4 texts', true], answer: [isPick('options'), 'the number of the right option, starting at 1', true] },
   versus: { title: TEXT_, left: [side, '{name, points: 1-4 short texts}', true], right: [side, '{name, points: 1-4 short texts}', true], winner: [oneOf('left', 'right'), '"left" or "right"'] },
@@ -48,6 +55,7 @@ export function problems(doc) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return ['The script must be a JSON object with a "scenes" list.'];
   const out = [];
   if (doc.look !== undefined && !['dark', 'cream', 'light'].includes(doc.look)) out.push('look must be "dark", "cream" or "light".');
+  if (doc.size !== undefined && !Object.hasOwn(SIZES, doc.size)) out.push('size must be "9:16", "1:1" or "16:9".');
   if (doc.accent !== undefined && !/^#[0-9a-f]{6}$/i.test(doc.accent)) out.push('accent must be a colour like "#F97316".');
   if (doc.handle !== undefined && !isText(doc.handle)) out.push('handle must be text.');
   if (!Array.isArray(doc.scenes) || !doc.scenes.length) return [...out, 'Add at least one scene to "scenes".'];
@@ -70,7 +78,10 @@ export function problems(doc) {
 }
 
 /** Seconds a scene needs to be read, when it has no "sec". */
-const needs = s => ({ photo: 3, versus: 4, quiz: 5.5, chat: 1.2 + 1.1 * (s.messages?.length || 0), quote: 1.6 + 0.3 * String(s.text).split(/\s+/).length }[s.type] || 2.4);
+const needs = s => ({ photo: 3, clip: 4, versus: 4, quiz: 5.5, chat: 1.2 + 1.1 * (s.messages?.length || 0), quote: 1.6 + 0.3 * String(s.text).split(/\s+/).length }[s.type] || 2.4);
+
+/** The second of a clip to show `local` seconds into its scene. After its end, the last frame stays. */
+export const clipTime = (s, local, length) => Math.max(0, Math.min((s.start || 0) + Math.max(0, local), length - 0.001));
 
 /** Scenes with t0, len and timed caption words. Without "sec", a scene lasts as long as its line takes to say. */
 export function timeline(doc) {

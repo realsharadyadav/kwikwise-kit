@@ -1,0 +1,11 @@
+{
+  "look": "light",
+  "size": "16:9",
+  "scenes": [
+    { "type": "title", "text": "Now it is wide", "say": "Wide video, made from the same scenes." },
+    { "type": "versus", "title": "Which shape?", "left": { "name": "Tall", "points": ["Phones", "Shorts and Reels"] }, "right": { "name": "Wide", "points": ["Laptops", "Talks and lessons"] }, "say": "Pick the one your viewers will hold.", "sec": 4 },
+    { "type": "steps", "title": "Change the shape", "rows": ["Open the editor", { "label": "Press Wide", "sub": "next to Look" }], "say": "One press changes the whole video.", "sec": 3.6 },
+    { "type": "photo", "src": "hills.svg", "title": "Words sit beside the picture", "say": "Words move beside the picture.", "sec": 3.4 },
+    { "type": "end", "text": "Same script, new shape", "sec": 2.4 }
+  ]
+}

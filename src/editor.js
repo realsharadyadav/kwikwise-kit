@@ -1,5 +1,6 @@
 // The playground's scene cards and scene picker. What the fields are comes from forms.js; this file only draws them.
 import { createPlayer, loadPhotos } from './player.js';
+import { SIZES, sizeOf } from './script.js';
 import { addItem, complaint, formOf, fromInput, nameOf, narrow, put, readyScene, removeItem, summary, toInput, types, widen } from './forms.js';
 
 let ids = 0;
@@ -23,7 +24,7 @@ function icon(name) {
 /**
  * The list of cards. `on` is how it talks to the page:
  * doc() the script, edited() after a field changes, moved(i) after scenes change place (i is the one to show),
- * picked(i) when a card opens, removed(scene, i), choosePhoto(i), auto(i) seconds a scene gets by itself.
+ * picked(i) when a card opens, removed(scene, i), choose(i, 'photo' or 'clip'), auto(i) seconds a scene gets by itself.
  */
 export function createCards(list, on) {
   let open = -1, checks = [];
@@ -60,16 +61,16 @@ export function createCards(list, on) {
     else if (f.kind === 'number') input = el('input', { ...about, type: 'number', step: f.step ?? 'any', min: f.min, max: f.max, inputmode: 'decimal', oninput: change });
     else input = el('input', { ...about, type: 'text', autocomplete: 'off', oninput: change });
 
-    const packed = f.kind === 'photo' && String(read()).startsWith('data:');
+    const file = f.kind === 'photo' || f.kind === 'clip', packed = file && String(read()).startsWith('data:');
     if (f.kind === 'yesno') input.checked = read() === true;
-    else if (packed) input.placeholder = 'This photo is inside the script';
+    else if (packed) input.placeholder = `This ${f.kind} is inside the script`;
     else if (input.tagName !== 'SELECT') input.value = toInput(f, read());
     if (f.key === 'sec') checks.push(() => { const s = on.auto(open); input.placeholder = s ? `Automatic: ${s.toFixed(1)}` : 'Automatic'; });
     checks.push(() => { const text = complaint(f, read()); wrong.textContent = text; if (text) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); });
 
     const title = el('label', { for: id, class: quiet && 'sr' }, name);
     if (f.kind === 'yesno') return el('div', { class: 'field yes' }, input, title, hint, wrong);
-    if (f.kind === 'photo') return el('div', { class: 'field' }, title, el('div', { class: 'row' }, el('button', { type: 'button', class: 'pickphoto', onclick: () => on.choosePhoto(open) }, 'Choose photo'), input), hint, wrong);
+    if (file) return el('div', { class: 'field' }, title, el('div', { class: 'row' }, el('button', { type: 'button', class: 'pickphoto', onclick: () => on.choose(open, f.kind) }, `Choose ${f.kind}`), input), hint, wrong);
     return el('div', { class: `field${['number', 'choice', 'pick'].includes(f.kind) ? ' short' : ''}` }, title, input, hint, wrong);
   }
 
@@ -158,6 +159,7 @@ export function createCards(list, on) {
 /** Where a scene looks finished, in seconds from its start: a good moment to rest the preview. */
 export const restOf = s => Math.max(s.len * 0.5, s.len - (s.shatter ? 0.78 : 0.35));
 
+const shape = doc => (Object.hasOwn(SIZES, doc.size) ? doc.size : '9:16');
 /** The "+ Add scene" window: a picture per scene type, drawn by the engine in the script's own look. */
 export function createPicker(dialog, { doc, photoUrl, add }) {
   const grid = dialog.querySelector('.grid');
@@ -166,12 +168,13 @@ export function createPicker(dialog, { doc, photoUrl, add }) {
   dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
   dialog.onclose = () => { turn++; grid.replaceChildren(); };
   async function thumb(canvas, button, type, mine) {
-    const scene = readyScene(type), { look, accent } = doc();
+    const scene = readyScene(type), { look, accent, size } = doc(), clips = new Map();
     if (type === 'photo') scene.src = 'hills.svg';
+    if (type === 'clip') { const img = new Image(); img.src = photoUrl('hills.svg'); await img.decode().then(() => clips.set(0, img), () => {}); }
     let player;
-    for (const head of [{ look, accent }, {}]) {                          // a broken look or colour must not empty the picker
+    for (const head of [{ size, look, accent }, { size: shape(doc()) }]) {        // a broken look or colour must not empty the picker
       const script = JSON.parse(JSON.stringify({ ...head, scenes: [scene] }));
-      try { player = createPlayer(canvas, script, { photos: await loadPhotos(script, photoUrl) }); break; } catch { /* next */ }
+      try { player = createPlayer(canvas, script, { clips, photos: await loadPhotos(script, photoUrl) }); break; } catch { /* next */ }
     }
     if (!player || mine !== turn) return;
     const rest = restOf(player.scenes[0]);
@@ -182,9 +185,10 @@ export function createPicker(dialog, { doc, photoUrl, add }) {
     button.onpointerleave = button.onblur = () => { run++; player.draw(rest); };
   }
   return async function open() {
-    const mine = ++turn, waiting = [];
+    const mine = ++turn, waiting = [], [w, h] = sizeOf(doc());
+    grid.dataset.shape = shape(doc());
     grid.replaceChildren(...types().map(type => {
-      const canvas = el('canvas', { width: 216, height: 384, 'aria-hidden': 'true' }), button = el('button', { type: 'button', 'data-type': type, onclick: () => { dialog.close(); add(type); } }, canvas, el('span', {}, nameOf(type)));
+      const canvas = el('canvas', { width: w / 5, height: h / 5, 'aria-hidden': 'true' }), button = el('button', { type: 'button', 'data-type': type, onclick: () => { dialog.close(); add(type); } }, canvas, el('span', {}, nameOf(type)));
       waiting.push([canvas, button, type]);
       return button;
     }));

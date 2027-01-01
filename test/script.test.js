@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { SCENES, problems, timeline } from '../src/script.js';
+import { clipSeconds, startProblem } from '../src/clips.js';
+import { SCENES, SIZES, clipTime, problems, sizeOf, timeline } from '../src/script.js';
 
 const dir = new URL('../examples/', import.meta.url);
 const one = scene => ({ scenes: [scene] });
@@ -43,4 +44,31 @@ test('scenes follow each other and captions stay inside their scene', () => {
   assert.equal(dur, scenes[0].len + 2);
   assert.deepEqual(scenes[0].words.map(w => w.w), ['one', 'two', 'three']);
   assert.ok(scenes[0].words.at(-1).t1 <= scenes[0].len);
+});
+
+test('a video can be tall, square or wide', () => {
+  const doc = size => ({ size, scenes: [{ type: 'end', text: 'x' }] });
+  assert.deepEqual(sizeOf({ scenes: [] }), [1080, 1920]);
+  assert.deepEqual(sizeOf(doc('1:1')), [1080, 1080]);
+  assert.deepEqual(sizeOf(doc('16:9')), [1920, 1080]);
+  for (const size of Object.keys(SIZES)) assert.deepEqual(problems(doc(size)), []);
+  for (const size of ['4:3', 'toString', null]) assert.match(problems(doc(size))[0], /size must be/);
+});
+
+test('a clip starts where it is told and holds its last frame', () => {
+  const clip = { type: 'clip', src: 'a.mp4', start: 2 };
+  assert.deepEqual(problems(one({ ...clip, sound: true, frame: 'full' })), []);
+  assert.match(problems(one({ type: 'clip' }))[0], /needs "src": a video file/);
+  assert.match(problems(one({ ...clip, start: -1 }))[0], /"start" must be a number of seconds/);
+  assert.match(problems(one({ ...clip, sound: 'yes' }))[0], /"sound"/);
+  assert.equal(clipTime(clip, 0.5, 5), 2.5);
+  assert.equal(clipTime(clip, 9, 5), 4.999);
+  assert.equal(clipTime({}, -1, 5), 0);
+  assert.equal(clipSeconds(7.48), 7.4);
+  assert.equal(clipSeconds(7.48, 2), 5.4);
+  assert.equal(clipSeconds(0.1), 0.5);
+  assert.equal(clipSeconds(400), 60);
+  const doc = { scenes: [{ type: 'end', text: 'x' }, clip] };
+  assert.equal(startProblem(doc, new Map([[1, { duration: 5 }]])), '');
+  assert.match(startProblem(doc, new Map([[1, { duration: 1.5 }]])), /Scene 2: the clip is 1.5 s long, so it cannot start at 2 s/);
 });

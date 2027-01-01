@@ -1,0 +1,11 @@
+{
+  "look": "dark",
+  "accent": "#38BDF8",
+  "handle": "@you",
+  "scenes": [
+    { "type": "title", "text": "Your clip goes here", "say": "Put your own video in a scene.", "shatter": true },
+    { "type": "clip", "src": "clip.mp4", "frame": "full", "title": "Full screen", "say": "It can fill the whole screen.", "sec": 4 },
+    { "type": "clip", "src": "clip.mp4", "frame": "phone", "title": "Or in a phone", "start": 2, "say": "Or play inside a phone, from any second.", "sec": 4 },
+    { "type": "end", "text": "Choose your clip", "sub": "it stays on your device", "sec": 2.4 }
+  ]
+}

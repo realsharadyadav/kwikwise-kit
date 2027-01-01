@@ -1,11 +1,19 @@
 <!doctype html><meta charset="utf-8"><title>render</title><canvas width="1080" height="1920"></canvas>
 <script type="module">
+import { loadClips, settle, startProblem } from './src/clips.js';
 import { createPlayer, loadPhotos } from './src/player.js';
+import { sizeOf } from './src/script.js';
 const canvas = document.querySelector('canvas');
 let player;
-window.frame = t => { player.draw(t); return canvas.toDataURL('image/jpeg', 0.95).split(',')[1]; };
+window.frame = async t => { await settle(player, t); player.draw(t); return canvas.toDataURL('image/jpeg', 0.95).split(',')[1]; };
 window.load = async doc => {
-  player = createPlayer(canvas, doc, { photos: await loadPhotos(doc) });
+  [canvas.width, canvas.height] = sizeOf(doc);
+  const [photos, clips] = await Promise.all([loadPhotos(doc), loadClips(doc)]);
+  player = createPlayer(canvas, doc, { photos, clips });
+  const lost = player.scenes.findIndex((s, i) => s.type === 'clip' && !clips.has(i));
+  if (lost >= 0) throw new Error(`Scene ${lost + 1}: Chrome cannot play this clip. Convert it to MP4 (H.264) and try again.`);
   if (player.missing.length) throw new Error(`Could not load: ${player.missing.map(s => s.slice(0, 80)).join(', ')}`);
+  const wrong = startProblem(doc, clips);
+  if (wrong) throw new Error(wrong);
 };
 </script>

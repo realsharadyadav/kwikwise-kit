@@ -150,7 +150,7 @@ export function tick(cx, x, y, r, p, color) {
 /** Background with depth: moving perspective floor, rising dust, vignette. */
 export function stage(cx, t, { ground = look.ground, accent = look.accent, W = 1080, H = 1920 } = {}) {
   cx.fillStyle = ground; cx.fillRect(0, 0, W, H);
-  const glow = cx.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, H * 0.55);
+  const R = Math.max(W, H), glow = cx.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, R * 0.55);
   glow.addColorStop(0, accent + '4a'); glow.addColorStop(1, accent + '00');
   cx.fillStyle = glow; cx.fillRect(0, 0, W, H);
   const hz = H * 0.6;
@@ -171,7 +171,7 @@ export function stage(cx, t, { ground = look.ground, accent = look.accent, W = 1
     cx.beginPath(); cx.arc(x, y, 1.5 + 2.5 * z, 0, TAU); cx.fill();
   }
   cx.restore();
-  const v = cx.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.68);
+  const v = cx.createRadialGradient(W / 2, H / 2, R * 0.28, W / 2, H / 2, R * 0.68);
   v.addColorStop(0, look.clear); v.addColorStop(1, look.vignette);
   cx.fillStyle = v; cx.fillRect(0, 0, W, H);
 }
@@ -188,14 +188,14 @@ export function shot(cx, local, len, fn, { cxp = 540, cyp = 880, push = 0.07 } =
 }
 
 /** Word-by-word captions, the spoken word boxed. words: [{w,t0,t1}] for one scene. */
-export function captions(cx, words, t, { y = 1440, px = 62, ink = look.ink, accent = look.accent, size = 3 } = {}) {
+export function captions(cx, words, t, { x: mid = 540, max = 960, y = 1440, px = 62, ink = look.ink, accent = look.accent, size = 3 } = {}) {
   let i = words.findLastIndex(w => w.t0 <= t);
   if (i < 0) i = 0;
   const from = Math.floor(i / size) * size, group = words.slice(from, from + size);
   cx.save(); cx.font = `${px}px ${FONT}`; cx.textBaseline = 'middle';
   const sp = px * 0.52, ws = group.map(w => cx.measureText(w.w.toUpperCase()).width);
-  const total = ws.reduce((a, b) => a + b, 0) + sp * (group.length - 1), k = Math.min(1, 960 / total);
-  cx.translate(540, y); cx.scale(k, k);
+  const total = ws.reduce((a, b) => a + b, 0) + sp * (group.length - 1), k = Math.min(1, max / total);
+  cx.translate(mid, y); cx.scale(k, k);
   let x = -total / 2;
   group.forEach((w, j) => {
     const on = from + j === i;

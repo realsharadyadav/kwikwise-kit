@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { SCENES, problems } from '../src/script.js';
-import { addItem, addScene, complaint, createStore, formOf, fromInput, moveScene, nameOf, narrow, parse, pretty, put, readyScene, removeItem, summary, toInput, types, widen } from '../src/forms.js';
+import { addItem, addScene, complaint, createStore, filesIn, formOf, fromInput, moveScene, nameOf, narrow, parse, pretty, put, readyScene, removeItem, summary, toInput, types, widen } from '../src/forms.js';
 
 const dir = new URL('../examples/', import.meta.url);
 const examples = readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(new URL(f, dir))));
@@ -90,6 +90,11 @@ test('scenes go in before the closing one, and move by one', () => {
   assert.equal(moveScene(doc, 3, 1), 3);
   assert.deepEqual(doc.scenes.map(s => s.type), ['quiz', 'title', 'end', 'end']);
   assert.equal(addScene({ scenes: [] }, { type: 'title' }), 0);
+});
+
+test('the files a script names', () => {
+  assert.deepEqual(filesIn(work('a.jpg').text, work('b.mp4', 'a.jpg').text), new Set(['a.jpg', 'b.mp4']));
+  assert.equal(filesIn('not json', work('a.jpg').text), null);
 });
 
 /** localStorage with room for `room` characters. */

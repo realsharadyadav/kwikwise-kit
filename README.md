@@ -2,7 +2,7 @@
 
 # Pick scenes. Get a Short.
 
-**Make a vertical video in your browser. No JSON to write, and JSON when you want it. Zero npm dependencies.**
+**Make a tall, square or wide video in your browser. No JSON to write, and JSON when you want it. Zero npm dependencies.**
 
 <img src="docs/demo.gif" width="300" alt="A vertical video made by kwikwise-kit: a title bursts out of particles, a counter rolls, code lights up and a card turns in 3D">
 
@@ -16,11 +16,13 @@
 2. Press **+ Add scene**, tap a picture, and type your words. The preview changes as you type.
 3. Press **Record video**. The file lands in your downloads.
 
-Each scene is a card. Open one to change its words, its caption line and its seconds, or to move, copy or delete it. A deleted scene comes back with **Undo**. Look, colour and the name on top are above the cards.
+Each scene is a card. Open one to change its words, its caption line and its seconds, or to move, copy or delete it. A deleted scene comes back with **Undo**. Shape, look, colour and the name on top are above the cards.
 
-**Your work is kept in your browser** if you reload or come back later. Nothing is uploaded. If the browser has no room for a big photo, the page names the photo it could not keep. **Start fresh** opens an empty video and keeps the last one behind **Bring back my last video**.
+**Your work is kept in your browser** if you reload or come back later. Nothing is uploaded. If the browser has no room for a big photo or clip, the page names the file it could not keep. **Start fresh** opens an empty video and keeps the last one behind **Bring back my last video**.
 
 **Photos and sound:** a photo scene has its own **Choose photo** button. **Add sound** plays your voice or music and records it into the video; the sound is not kept after a reload. An image address works only if its site allows other pages to use it.
+
+**Your own clips:** add a **Video clip** scene and press **Choose clip**. The scene becomes as long as the clip, up to 60 seconds. Set **Start at second** to skip the beginning; when the clip ends before the scene does, its last picture stays. Its sound is off until you tick **Play the sound of the clip**. The file stays in your browser and is there again after a reload, but it is never put into the JSON or a share link: someone who opens your link sees "Add a clip" in its place. Which video files work depends on the browser; MP4 (H.264) and WebM are the safe choices.
 
 **With AI:** open **Let an AI write it**, type a topic, and paste the prompt into any AI chat. Paste the reply in the **JSON** tab, then edit it as cards.
 
@@ -42,6 +44,8 @@ You need Node 22+, Chrome and ffmpeg.
 npx github:realsharadyadav/kwikwise-kit render my.json
 ```
 
+The video gets the shape the script asks for. A clip or photo named in `src` is read from the folder of the script, and every frame waits for the right frame of the clip. Clips with `"sound": true` are mixed in.
+
 Add your voice or music with `--audio voice.mp3`. Caption timing is estimated from the length of the words, so set `sec` on a scene to line it up with a recording.
 
 ## Scenes
@@ -59,6 +63,7 @@ Add your voice or music with `--audio voice.mp3`. Caption timing is estimated fr
 | `code` | Lines light up as you explain them |
 | `swap` | A word changes in the script and the picture changes with it |
 | `photo` | Your picture turns in as a card, fills the screen, or sits in a phone |
+| `clip` | Your own short video, on a card, full screen or in a phone |
 | `chat` | Message bubbles pop in, with a typing indicator |
 | `quiz` | A countdown runs, then the answer lights up |
 | `versus` | Two sides meet, and one can win |
@@ -67,11 +72,13 @@ Add your voice or music with `--audio voice.mp3`. Caption timing is estimated fr
 
 Every field is listed in [PROMPT.md](PROMPT.md), the same text the AI gets. There are three looks: `dark`, `cream` and `light`, which gives every scene its own pastel. Any of them takes an `accent` colour.
 
-**Photos in a script:** put the file next to your script and name it in `src`.
+**Shapes:** `"size"` is `"9:16"` (tall, 1080x1920, used when you leave it out), `"1:1"` (square, 1080x1080) or `"16:9"` (wide, 1920x1080). Every scene has its own layout for each shape.
+
+**Photos and clips in a script:** put the file next to your script and name it in `src`.
 
 ## Why it works well with AI
 
-- **A small format.** Sixteen scene types, plain fields. A mistake comes back as a sentence such as `Scene 2 (number) needs "value"`, which you can paste straight back to the AI.
+- **A small format.** Seventeen scene types, plain fields. A mistake comes back as a sentence such as `Scene 2 (number) needs "value"`, which you can paste straight back to the AI.
 - **The same frame every time.** Each frame depends only on the script and the time, with no randomness. Changing one scene doesn't disturb the others.
 - **Just canvas.** Use the pieces in your own page: `import { odometer, swarm, tilt } from './src/motion.js'`.
 

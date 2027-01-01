@@ -2,19 +2,20 @@
 import { SCENES } from './script.js';
 
 /** What a person sees for each scene type. A type missing here still works: it shows its own name. */
-const NAMES = { title: 'Big words', number: 'Big number', card: 'Turning card', list: 'List', quiz: 'Quiz', chat: 'Chat', photo: 'Photo', versus: 'This or that', quote: 'Quote',
+const NAMES = { title: 'Big words', number: 'Big number', card: 'Turning card', list: 'List', quiz: 'Quiz', chat: 'Chat', photo: 'Photo', clip: 'Video clip', versus: 'This or that', quote: 'Quote',
   steps: 'How-to steps', bars: 'Bar race', chart: 'Line chart', swap: 'Changing word', terminal: 'Terminal', code: 'Code', end: 'Ending' };
 
 /** Field names in plain words: "type.field" first, then "field", then the field's own name. */
 const LABELS = {
   text: 'Text', title: 'Title', sub: 'Small line under it', label: 'Label', name: 'Name', value: 'Number', source: 'Source', from: 'From', to: 'To', say: 'Caption line', sec: 'Seconds',
   shatter: 'Break into pieces at the end', kicker: 'Small line above', tags: 'Tags', items: 'Items', unit: 'Unit', data: 'Numbers', rows: 'Steps', toggle: 'Show a switch', lines: 'Lines', file: 'File name', code: 'Code',
-  added: 'New lines', swaps: 'Words', src: 'Photo', frame: 'How it looks', messages: 'Messages', question: 'Question', options: 'Answers', answer: 'Right answer', left: 'Left side', right: 'Right side', points: 'Points', winner: 'Winner', by: 'Who said it',
-  'number.label': 'Words below', 'number.value': 'Number or text', 'bars.items': 'Bars', 'list.items': 'Points', 'terminal.title': 'Window title', 'chat.name': 'Who you talk to', 'code.from': 'Light up from line', 'code.to': 'Light up to line', 'rows.label': 'Step',
+  added: 'New lines', swaps: 'Words', src: 'Photo', start: 'Start at second', sound: 'Play the sound of the clip', frame: 'How it looks', messages: 'Messages', question: 'Question', options: 'Answers', answer: 'Right answer', left: 'Left side', right: 'Right side', points: 'Points', winner: 'Winner', by: 'Who said it',
+  'clip.src': 'Clip', 'number.label': 'Words below', 'number.value': 'Number or text', 'bars.items': 'Bars', 'list.items': 'Points', 'terminal.title': 'Window title', 'chat.name': 'Who you talk to', 'code.from': 'Light up from line', 'code.to': 'Light up to line', 'rows.label': 'Step',
 };
 const HINTS = {
   say: 'Shown word by word at the bottom. A longer line makes a longer scene.', data: 'Put a space or comma between numbers.', added: 'Line numbers to mark as new, such as 2, 3.', lines: 'One per line. Start a line with "$ " to type it out.', code: 'One line of code per line.',
   unit: 'Shown after each number, such as % or km.', source: 'Where the numbers come from. Write "Illustration" if they are made up.', by: 'Only for real quotes.', src: 'Choose a photo, or type an image address.',
+  'clip.src': 'The file stays in this browser. It is not put into the JSON or a share link.', start: 'Skips the beginning. If the clip ends before the scene does, its last picture stays.',
 };
 /** Fields that get a box of a few lines. */
 const LONG = ['say', 'question', 'quote.text', 'messages.text'];
@@ -26,7 +27,7 @@ const ONE = { tags: 'tag', items: 'item', rows: 'step', swaps: 'word', messages:
 /** Ready scenes for "+ Add scene", in the order the picker shows them. */
 const READY = {
   title: { text: 'Say it big', shatter: true }, number: { kicker: 'did you know', value: 100, label: 'Your number' }, card: { title: 'One idea', sub: 'explain it in a line', tags: ['first', 'second'] },
-  list: { title: 'Three things', items: ['First', 'Second', 'Third'] }, photo: { src: 'photo.jpg', title: 'Your photo' },
+  list: { title: 'Three things', items: ['First', 'Second', 'Third'] }, photo: { src: 'photo.jpg', title: 'Your photo' }, clip: { src: 'clip.mp4', title: 'Your clip', frame: 'full' },
   quiz: { question: 'Your question?', options: ['First', 'Second', 'Third'], answer: 2 }, chat: { name: 'Friend', messages: [{ from: 'them', text: 'Hey!' }, { from: 'me', text: 'Hi, what is up?' }, { from: 'them', text: 'Look at this' }] },
   versus: { title: 'Which one?', left: { name: 'This', points: ['Fast', 'Simple'] }, right: { name: 'That', points: ['Cheap', 'Strong'] }, winner: 'left' }, quote: { text: 'Write your line here.', by: 'You' },
   steps: { title: 'How to', rows: [{ label: 'Open it', sub: 'start here' }, { label: 'Turn it on', toggle: true }] },
@@ -45,10 +46,10 @@ export const nameOf = type => (Object.hasOwn(NAMES, type) ? NAMES[type] : known(
 /** Every scene type: the picker's order first, then any type that has no ready scene yet. */
 export const types = () => [...new Set([...Object.keys(READY), ...Object.keys(SCENES)])].filter(known);
 
-/** One field as the form needs it. `kind`: text, number, figure, yesno, choice, pick, photo, lines, numbers, list, group, or raw (shown as JSON). */
+/** One field as the form needs it. `kind`: text, number, figure, yesno, choice, pick, photo, clip, lines, numbers, list, group, or raw (shown as JSON). */
 function field(type, key, [check, want, required = false]) {
-  const { kind = 'raw', options, list, min, max, item, fields, short } = check;
-  return { key, kind, want, required, ok: v => Boolean(check(v)), label: pickWord(LABELS, type, key) ?? capital(key), long: LONG.includes(key) || LONG.includes(`${type}.${key}`), hint: pickWord(HINTS, type, key), list, min, max, short,
+  const { kind = 'raw', options, list, min, max, step, item, fields, short } = check;
+  return { key, kind, want, required, ok: v => Boolean(check(v)), label: pickWord(LABELS, type, key) ?? capital(key), long: LONG.includes(key) || LONG.includes(`${type}.${key}`), hint: pickWord(HINTS, type, key), list, min, max, step, short,
     ...(options && { options: options.map(value => ({ value, label: CHOICES[value] ?? capital(String(value)) })), unset: UNSET[key] ?? 'Not set' }),
     ...(kind === 'list' && { one: pickWord(ONE, type, key) ?? 'item', item: field(key, 'item', [item, '', true]) }),
     ...(fields && { fields: Object.entries(fields).map(([k, spec]) => field(key === 'item' ? type : key, k, spec)) }) };
@@ -104,6 +105,7 @@ function starter(f, before) {
   if (f.kind === 'numbers') return [1, 2, 3];
   if (f.kind === 'lines') return ['New line'];
   if (f.kind === 'photo') return 'photo.jpg';
+  if (f.kind === 'clip') return 'clip.mp4';
   return f.label === 'Item' ? 'New line' : `New ${f.label.toLowerCase()}`;
 }
 /** A list row can be a plain text or an object. Edit it as an object, store it as short as it can be. */
@@ -133,7 +135,7 @@ export function readyScene(type, made = !Object.hasOwn(READY, type)) {
 /** The words that tell one scene from another. */
 export function summary(s) {
   const first = v => (Array.isArray(v) ? v.find(x => typeof x === 'string' && x.trim()) : v);
-  const list = { number: [s.value, s.label], versus: [s.title ?? [s.left?.name, s.right?.name].filter(Boolean).join(' or ')], terminal: [first(s.lines)], chat: [s.name, s.messages?.[0]?.text], photo: [s.title || (String(s.src).startsWith('data:') ? 'A photo' : s.src)] }[s.type]
+  const list = { number: [s.value, s.label], versus: [s.title ?? [s.left?.name, s.right?.name].filter(Boolean).join(' or ')], terminal: [first(s.lines)], chat: [s.name, s.messages?.[0]?.text], clip: [s.title || s.src], photo: [s.title || (String(s.src).startsWith('data:') ? 'A photo' : s.src)] }[s.type]
     ?? [formOf(s.type).filter(f => f.required).map(f => first(s[f.key])).find(v => typeof v === 'string' && v.trim()) ?? s.say];
   return list.filter(v => ['string', 'number'].includes(typeof v) && v !== '').join(s.type === 'chat' ? ': ' : ' ').slice(0, 120);
 }
@@ -156,6 +158,11 @@ export function moveScene(doc, i, by) {
 export const parse = text => JSON.parse(text.replace(/^\s*```\w*\s*\n/, '').replace(/\n\s*```\s*$/, ''));
 /** One scene per line, like the examples. */
 export const pretty = ({ scenes, ...head }) => `{\n${Object.entries(head).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)},\n`).join('')}  "scenes": [\n${scenes.map(s => '    ' + JSON.stringify(s)).join(',\n')}\n  ]\n}\n`;
+
+/** The file names these scripts use, or null when one cannot be read. */
+export function filesIn(...texts) {
+  try { return new Set(texts.flatMap(text => parse(text).scenes.map(s => s?.src).filter(Boolean))); } catch { return null; }
+}
 
 /**
  * Saved work, in this browser only. `now` is what is open, `before` is the video it replaced.

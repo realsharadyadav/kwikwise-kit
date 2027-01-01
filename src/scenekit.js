@@ -104,7 +104,7 @@ export function settings(cx, x, y, w, title, rows, p, { pointer = hand } = {}) {
 }
 
 /** Edge-to-edge line chart that draws itself. Give a source, or label it an illustration. */
-export function chartCloseup(cx, data, p, { x = 0, y = 620, w = 1080, h = 900, color = look.good, label = '', source = '' } = {}) {
+export function chartCloseup(cx, data, p, { x = 0, y = 620, w = 1080, h = 900, color = look.good, label = '', source = '', px = 110 } = {}) {
   const lo = Math.min(...data), hi = Math.max(...data), span = hi - lo || 1;
   const pts = data.map((v, i) => [x + i / Math.max(1, data.length - 1) * w, y + h - (v - lo) / span * h * 0.85]);
   const at = clamp(p) * (pts.length - 1), i = Math.floor(at), k = at - i, next = pts[Math.min(i + 1, pts.length - 1)];
@@ -114,8 +114,8 @@ export function chartCloseup(cx, data, p, { x = 0, y = 620, w = 1080, h = 900, c
   cx.lineWidth = 12; cx.lineJoin = 'round'; cx.strokeStyle = color; cx.stroke();
   cx.lineTo(tip[0], y + h); cx.lineTo(x, y + h); cx.closePath(); cx.globalAlpha = 0.18; cx.fillStyle = color; cx.fill(); cx.globalAlpha = 1;
   cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(...tip, 18, 0, 7); cx.fill();
-  if (label) txt(cx, label, 540, y - 90, 110, look.ink);
-  if (source) txt(cx, source, 540, y + h + 60, 32, look.dim, { font: MONO });
+  if (label) txt(cx, label, x + w / 2, y - 90, px, look.ink, { max: w - 80 });
+  if (source) txt(cx, source, x + w / 2, y + h + 60, 32, look.dim, { font: MONO });
   cx.restore();
 }
 

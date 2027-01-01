@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>kwikwise-kit: pick scenes, get a Short</title>
-<meta name="description" content="Make a vertical video in your browser. Add scenes, type your words, watch it move, and record it.">
+<meta name="description" content="Make a tall, square or wide video in your browser. Add scenes, type your words, watch it move, and record it.">
 <style>
 :root { --bg:#0c0908; --ink:#fff7ed; --dim:#b8a994; --line:#4a3a2e; --card:#17120f; --in:#0f0b09; --hot:#f97316; --bad:#ff9a9a; --mono:Menlo,Consolas,"DejaVu Sans Mono",monospace; color-scheme:dark }
 * { box-sizing:border-box } [hidden] { display:none !important }
 body { margin:0; min-height:100vh; background:radial-gradient(60rem 40rem at 78% 30%,#3a1a07 0,transparent 70%),var(--bg); color:var(--ink); font:16px/1.5 "Helvetica Neue",Arial,sans-serif }
-main { max-width:1180px; margin:auto; padding:28px 24px 96px; display:grid; grid-template-columns:minmax(0,1fr) 390px; grid-template-rows:auto auto 1fr; gap:20px 48px }
+main { max-width:1180px; margin:auto; padding:28px 24px 96px; display:grid; grid-template-columns:minmax(0,1fr) 390px; grid-template-rows:auto auto 1fr; gap:20px 48px } main.wide { grid-template-columns:minmax(0,1fr) 500px } main.wide .stage canvas,main.square .stage canvas { width:100%; border-radius:20px }
 header { grid-column:1/-1; display:flex; justify-content:space-between; font-family:var(--mono); font-size:14px }
 a { color:inherit } a:hover { color:var(--hot) }
 h1 { font:900 clamp(36px,4.8vw,58px)/1 "Arial Black","Helvetica Neue",Impact,sans-serif; letter-spacing:-.03em; margin:8px 0 12px } h1 b { color:var(--hot) }
@@ -32,7 +32,7 @@ html { scroll-padding:16px 0 84px }
 .looks { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:flex-end } .looks > * { border:0; padding:0; margin:0; min-width:0 } .looks legend, .looks label.head { padding:0; display:block; font-size:13px; color:var(--dim); margin-bottom:5px }
 .looks .set { display:flex; gap:6px } .looks .set label { display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:10px; padding:0 12px; min-height:44px; cursor:pointer; font-size:15px; background:var(--card) }
 .looks .set [type=radio] { position:absolute; opacity:0; width:1px; min-height:0; height:1px; padding:0 } .looks .set label:has(:checked) { border-color:var(--hot); box-shadow:inset 0 0 0 1px var(--hot) } .looks .set label:has(:focus-visible) { outline:2px solid var(--hot); outline-offset:2px }
-.looks i { width:16px; height:16px; border-radius:50%; border:1px solid #8886 } #accent { width:56px; padding:5px; cursor:pointer } #handle { width:190px; font-weight:400 }
+.looks i { width:16px; height:16px; border-radius:50%; border:1px solid #8886 } .looks i.shape { width:auto; height:18px; border:2px solid var(--dim); border-radius:3px } #accent { width:56px; padding:5px; cursor:pointer } #handle { width:190px; font-weight:400 }
 
 /* scene cards */
 #cards { list-style:none; margin:0; padding:0; display:grid; gap:8px }
@@ -56,7 +56,7 @@ fieldset { border:0; margin:0; padding:0; min-width:0; display:grid; gap:8px } l
 
 /* preview */
 .stage { position:sticky; top:16px; align-self:start; grid-column:2; grid-row:2 / span 2; display:grid; gap:12px; justify-items:center }
-.stage canvas { width:min(100%,calc((100vh - 220px) * .5625)); min-width:180px; aspect-ratio:9/16; display:block; border-radius:30px; border:6px solid #241b15; background:#000; box-shadow:0 30px 90px #f9731638; cursor:pointer }
+.stage canvas { width:min(100%,calc((100vh - 220px) * .5625)); min-width:180px; aspect-ratio:9/16; display:block; border-radius:30px; background:#000; box-shadow:0 0 0 6px #241b15,0 30px 90px #f9731638; margin-top:6px; cursor:pointer }
 .side { width:100%; display:grid; gap:8px; min-width:0 } .play { display:flex; gap:12px; align-items:center } #play { width:84px } #record { width:100% } #bigger { display:none }
 #seek { flex:1; min-width:0; padding:0; border:0; accent-color:var(--hot); background:none } time { font:13px var(--mono); color:var(--dim) }
 #status { font-size:14px; line-height:1.4; color:var(--dim); white-space:pre-wrap; overflow-wrap:anywhere; min-height:20px; max-height:80px; overflow:auto } #status.bad { color:var(--bad) }
@@ -64,21 +64,22 @@ fieldset { border:0; margin:0; padding:0; min-width:0; display:grid; gap:8px } l
 /* picker and undo */
 dialog { width:min(820px,calc(100vw - 24px)); max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); padding:0; border:1px solid var(--line); border-radius:18px; background:#120d0b; color:var(--ink) } dialog::backdrop { background:#000a }
 .dhead { position:sticky; top:0; z-index:1; background:#120d0b; display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line) } h2 { margin:0; font-size:20px }
-.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:12px; padding:18px } .grid button { padding:6px 6px 10px; display:grid; gap:8px; text-align:center; align-content:start } .grid canvas { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:7px; background:#0008 }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:12px; padding:18px } .grid button { padding:6px 6px 10px; display:grid; gap:8px; text-align:center; align-content:start } .grid canvas { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:7px; background:#0008 } .grid[data-shape='1:1'] canvas { aspect-ratio:1 } .grid[data-shape='16:9'] { grid-template-columns:repeat(auto-fill,minmax(170px,1fr)) } .grid[data-shape='16:9'] canvas { aspect-ratio:16/9 }
 #toast { position:fixed; z-index:9; left:50%; bottom:80px; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); display:flex; gap:10px; align-items:center; background:#fff7ed; color:#140d08; border-radius:14px; padding:8px 8px 8px 18px; box-shadow:0 12px 40px #000a } #toast button { background:#140d08; color:#fff7ed; border-color:#140d08 } #toast .x { background:none; color:#140d08; border:0; padding:0; width:44px; font-size:20px }
 
 @media (max-width:900px) {
   html { scroll-padding-top:max(25vh,150px) }
   main { display:flex; flex-direction:column; padding:16px 16px 96px; gap:18px }
   .stage { z-index:5; top:0; align-self:stretch; display:flex; align-items:center; gap:14px; margin:0 -16px; padding:10px 16px; background:#120d0b; border-bottom:1px solid var(--line) }
-  .stage canvas { width:auto; min-width:0; height:clamp(130px,22vh,200px); flex:none; border-width:3px; border-radius:14px; box-shadow:none } .side { flex:1 }
-  .play { gap:8px } #play { width:68px; padding:0 } #status { order:-1; max-height:60px } #bigger { display:block; flex:none } .side .do { display:flex; gap:8px } #record { padding:0 8px }
+  .stage canvas { width:auto; min-width:0; height:clamp(130px,22vh,200px); flex:none; border-radius:14px; box-shadow:0 0 0 3px #241b15; margin:0 } .side { flex:1; grid-template-columns:minmax(0,1fr) }
+  main.wide .stage:not(.big) canvas,main.square .stage:not(.big) canvas { width:min(36%,300px); height:auto; border-radius:10px } main.wide .stage.big canvas,main.square .stage.big canvas { height:auto; width:min(100%,62vh) } main.wide .stage.big canvas { width:100% }
+  .play { gap:8px } #play { width:68px; padding:0 } #status { order:-1; max-height:60px } #bigger { display:block; flex:none } .side .do { display:flex; gap:8px } #record { padding:0 4px; white-space:nowrap } #bigger { padding:0 12px }
   .stage.big { flex-direction:column } .stage.big canvas { height:min(62vh,560px) } .stage.big .side { width:100%; flex:none }
 }
 @media (max-width:900px) and (max-height:480px) { .stage { position:static } html { scroll-padding-top:0 } }
 @media (max-width:600px) {
   .card:not(.on) .tools { display:none } .card.on .top { display:block } .open { width:100% } .tools { padding:0 10px 6px; gap:6px } .tools button { flex:1; width:auto; border-color:var(--line); padding:7px 0 6px; gap:3px } .tools button span:last-child { display:block; font-size:12px }
-  button,select,input,textarea { font-size:16px } .tools button { font-size:12px } #handle { width:100% } .looks > :last-child { width:100% } .looks .set label { padding:0 10px } .field.short > * { width:100% !important } .row { flex-wrap:wrap } .row input { flex-basis:100% } .grid { grid-template-columns:repeat(3,1fr); gap:8px; padding:12px } .grid button { font-size:13px; padding:5px 4px 8px }
+  button,select,input,textarea { font-size:16px } .tools button { font-size:12px } #handle { width:100% } .looks > :last-child { width:100% } .looks .set label { padding:0 10px } .field.short > * { width:100% !important } .row { flex-wrap:wrap } .row input { flex-basis:100% } .grid { grid-template-columns:repeat(3,1fr); gap:8px; padding:12px } .grid[data-shape='16:9'] { grid-template-columns:repeat(2,1fr) } .grid button { font-size:13px; padding:5px 4px 8px }
 }
 </style>
 </head>
@@ -94,7 +95,7 @@ dialog { width:min(820px,calc(100vw - 24px)); max-height:calc(100vh - 32px); max
       <div id="status" role="status"></div>
     </div></section>
   <section id="editor" aria-label="Editor">
-    <div class="bar"><select id="example" aria-label="Start from an example"><option value="">Start from an example…</option><option value="launch">Example: launch</option><option value="moon">Example: fold paper to the moon</option><option value="birthday">Example: same birthday?</option><option value="photo">Example: photos</option><option value="quiz">Example: quiz</option><option value="chat">Example: chat</option><option value="product">Example: your app launch</option><option value="codetip">Example: code tip</option><option value="habit">Example: 10 minute habit (Hinglish)</option><option value="light">Example: light look (Hinglish)</option><option value="explainer">Example: explainer</option><option value="howto">Example: how-to</option></select>
+    <div class="bar"><select id="example" aria-label="Start from an example"><option value="">Start from an example…</option><option value="launch">Example: launch</option><option value="moon">Example: fold paper to the moon</option><option value="birthday">Example: same birthday?</option><option value="photo">Example: photos</option><option value="quiz">Example: quiz</option><option value="chat">Example: chat</option><option value="product">Example: your app launch</option><option value="codetip">Example: code tip</option><option value="habit">Example: 10 minute habit (Hinglish)</option><option value="light">Example: light look (Hinglish)</option><option value="clip">Example: your own clip</option><option value="square">Example: square</option><option value="wide">Example: wide</option><option value="explainer">Example: explainer</option><option value="howto">Example: how-to</option></select>
       <button id="fresh">Start fresh</button><button id="back" hidden>Bring back my last video</button></div>
     <details><summary>Let an AI write it</summary><div>
       <p>Type a topic, copy the prompt into any AI chat, then paste its reply in the JSON tab.</p>
@@ -103,15 +104,16 @@ dialog { width:min(820px,calc(100vw - 24px)); max-height:calc(100vh - 32px); max
     <div role="tabpanel" id="view-scenes" aria-labelledby="tab-scenes">
       <div id="trouble" class="trouble" hidden><p></p><button>Open the JSON tab</button></div>
       <div id="visual" style="display:grid;gap:14px">
-        <div class="looks"><fieldset><legend>Look</legend><div class="set"><label><input type="radio" name="look" value="dark"><i style="background:#0c0908"></i>Dark</label><label><input type="radio" name="look" value="cream"><i style="background:#F5EDDC"></i>Cream</label><label><input type="radio" name="look" value="light"><i style="background:linear-gradient(135deg,#FFD9E6,#D3E9FF)"></i>Light</label></div></fieldset>
+        <div class="looks"><fieldset><legend>Shape</legend><div class="set"><label><input type="radio" name="size" value="9:16"><i class="shape" style="aspect-ratio:9/16"></i>Tall</label><label><input type="radio" name="size" value="1:1"><i class="shape" style="aspect-ratio:1"></i>Square</label><label><input type="radio" name="size" value="16:9"><i class="shape" style="width:20px;height:auto;aspect-ratio:16/9"></i>Wide</label></div></fieldset>
+          <fieldset><legend>Look</legend><div class="set"><label><input type="radio" name="look" value="dark"><i style="background:#0c0908"></i>Dark</label><label><input type="radio" name="look" value="cream"><i style="background:#F5EDDC"></i>Cream</label><label><input type="radio" name="look" value="light"><i style="background:linear-gradient(135deg,#FFD9E6,#D3E9FF)"></i>Light</label></div></fieldset>
           <div><label class="head" for="accent">Colour</label><div class="set"><input type="color" id="accent"><button id="ownaccent">Use the look's own</button></div></div>
           <div><label class="head" for="handle">Name on top</label><input type="text" id="handle" placeholder="@you" autocomplete="off"></div></div>
         <ol id="cards" aria-label="Scenes"></ol></div>
     </div>
     <div role="tabpanel" id="view-json" aria-labelledby="tab-json" hidden><textarea id="json" spellcheck="false" aria-label="Video script (JSON)"></textarea></div>
     <button id="addscene">+ Add scene</button>
-    <div class="bar"><button id="photo">Add photo</button><button id="sound">Add sound</button><button id="share">Copy share link</button><button id="save">Download JSON</button></div>
-    <input type="file" id="file" accept="image/*" hidden><input type="file" id="audio" accept="audio/*" hidden>
+    <div class="bar"><button id="photo">Add photo</button><button id="clip">Add clip</button><button id="sound">Add sound</button><button id="share">Copy share link</button><button id="save">Download JSON</button></div>
+    <input type="file" id="file" accept="image/*" hidden><input type="file" id="video" accept="video/*" hidden><input type="file" id="audio" accept="audio/*" hidden>
   </section>
 </main>
 <div id="toast" role="status" hidden><span></span><button class="act"></button><button class="x" aria-label="Close this message">×</button></div>
@@ -119,9 +121,10 @@ dialog { width:min(820px,calc(100vw - 24px)); max-height:calc(100vh - 32px); max
 <script type="module">
 import { LOOKS } from './src/motion.js';
 import { createPlayer, loadPhotos } from './src/player.js';
-import { problems } from './src/script.js';
+import { SIZES, problems, sizeOf, timeline } from './src/script.js';
+import { clipBox, clipSeconds, follow, loadClips, openClip, seekTo, startProblem } from './src/clips.js';
 import { createCards, createPicker, restOf } from './src/editor.js';
-import { FRESH, addScene, createStore, moveScene, nameOf, parse, pretty, put, readyScene } from './src/forms.js';
+import { FRESH, addScene, createStore, filesIn, moveScene, nameOf, parse, pretty, put, readyScene } from './src/forms.js';
 const $ = id => document.getElementById(id), canvas = document.querySelector('.stage canvas'), json = $('json');
 let latest = 0, player, t = 0, playing = true, last = 0, recorder = null, busy = false;
 let stopAt = null;                         // the preview rests here after showing the scene that is open
@@ -144,10 +147,19 @@ let storage = null;
 try { storage = window.localStorage; } catch { /* blocked: everything works, nothing is kept */ }
 const store = createStore(storage), stored = store.load(), uploads = stored.photos;       // uploads: name → data URL
 let before = stored.before, edited = false, shared = false, saving;
+const clips = new Map(), box = clipBox(), boxed = new Map();      // clips: name → { file, url }; boxed: name → is it kept in this browser? (undefined while saving)
+/** Keep the clip files that the open video and the last one use, and let go of the others. */
+function keepClips() {
+  const used = filesIn(json.value, ...(before ? [before.text] : []));
+  if (!used) return;                                                // broken text: cannot tell, so keep all
+  for (const name of boxed.keys()) if (!used.has(name)) { boxed.delete(name); box.drop(name); }
+  for (const [name, { file }] of clips) if (used.has(name) && !boxed.has(name)) { boxed.set(name, undefined); box.put(name, file).then(ok => { if (boxed.has(name)) boxed.set(name, ok); keep(); }); }
+}
 function keep() {
-  clearTimeout(saving); saving = null;
+  clearTimeout(saving); saving = null; keepClips();
   const { saved, lost } = store.save({ now: { text: json.value, edited }, before }, uploads);
-  $('kept').textContent = !saved ? 'Not saved: this browser has no room. Download the JSON to keep it.' : lost.length ? `Words saved. No room here to save ${lost.join(', ')}.` : 'Saved in this browser';
+  for (const [name, ok] of boxed) if (ok === false) lost.push(name);
+  $('kept').textContent = !saved ? 'Not saved: this browser has no room. Download the JSON to keep it.' : lost.length ? `Words saved. No room here to save ${lost.join(', ')}.` : [...boxed.values()].includes(undefined) ? 'Saving the clip…' : 'Saved in this browser';
 }
 /** The person changed something: save it soon. */
 function touch() {
@@ -158,6 +170,7 @@ function touch() {
   if (!deleted.length) hideToast();
   edited = true; clearTimeout(saving); saving = setTimeout(keep, 300);
 }
+document.addEventListener('visibilitychange', () => { if (document.hidden && !recorder && playing) { stopAt = null; setPlaying(false); } });
 addEventListener('pagehide', () => { if (saving) keep(); });
 /** Open another video. The one it replaces can be brought back. */
 async function replace(text, isEdited = false) {
@@ -179,18 +192,27 @@ async function update() {
   if (!doc) { say(broken, true); return; }
   if (!doc.scenes.length) { player = null; canvas.getContext('2d').reset(); say('No scenes yet. Press + Add scene.'); return; }
   try {
-    const script = structuredClone(doc), photos = await loadPhotos(script, photoUrl);
+    const script = structuredClone(doc), [photos, videos] = await Promise.all([loadPhotos(script, photoUrl), loadClips(script, clipUrl)]);
     if (mine !== latest) return;              // a newer edit is already on its way
-    player = createPlayer(canvas, script, { photos });
+    const next = createPlayer(canvas, script, { photos, clips: videos });
+    drawShape(script); player = next;
     if (!playing && cards.open >= 0) { t = restAt(cards.open); } else if (stopAt !== null && cards.open >= 0) stopAt = restAt(cards.open);
     t = Math.min(t, player.dur - 0.01);
     player.draw(t); cards.recheck(); lacking = '';
-    if (player.missing.length) {
-      for (const m of player.missing) if (!/^(https?|data):/i.test(m)) gone.add(m);
-      const at = player.scenes.findIndex(s => player.missing.includes(s.src));
-      lacking = `Scene ${at + 1} needs a photo. Open it and press Choose photo.`; say(lacking);
+    for (const s of player.scenes) if (s.type === 'photo' && player.missing.includes(s.src) && !/^(https?|data):/i.test(s.src)) gone.add(s.src);
+    const at = player.scenes.findIndex((s, i) => (s.type === 'photo' && !photos.has(s.src)) || (s.type === 'clip' && !videos.has(i))), late = startProblem(script, videos);
+    if (at >= 0) {
+      const what = player.scenes[at].type; lacking = `Scene ${at + 1} needs a ${what}. Open it and press Choose ${what}.`; say(lacking);
+    } else if (late) { lacking = late; say(late, true);
     } else say(`${player.scenes.length} scenes, ${player.dur.toFixed(1)} s`);
   } catch (e) { if (mine === latest) say(e.message, true); }
+}
+const clipUrl = src => clips.get(src)?.url ?? (/^(https?|data):/i.test(src) ? src : 'data:,');
+/** Give the preview the shape of the video. */
+function drawShape(d) {
+  const [w, h] = sizeOf(d), main = document.querySelector('main');
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  canvas.style.aspectRatio = `${w}/${h}`; main.classList.toggle('wide', w > h); main.classList.toggle('square', w === h);
 }
 const restAt = i => { const s = player?.scenes[i]; return s ? s.t0 + restOf(s) : t; };
 function soon() { clearTimeout(typing); typing = setTimeout(update, 120); }
@@ -206,6 +228,7 @@ function drawView() {
   if (!doc) return;
   const look = Object.hasOwn(LOOKS, doc.look ?? 'dark') ? doc.look ?? 'dark' : 'dark';
   for (const r of document.getElementsByName('look')) r.checked = r.value === look;
+  for (const r of document.getElementsByName('size')) r.checked = r.value === (Object.hasOwn(SIZES, doc.size ?? '') ? doc.size : '9:16');
   drawAccent(); $('handle').value = typeof doc.handle === 'string' ? doc.handle : '';
   cards.render();
 }
@@ -221,7 +244,7 @@ function changed() { json.value = pretty(doc); touch(); soon(); }
 const cards = createCards($('cards'), {
   doc: () => doc, edited: changed, move: (i, by) => moveScene(doc, i, by), auto: i => { const s = player?.scenes[i]; return s && doc?.scenes[i]?.sec === undefined ? s.len : 0; },
   async moved(i) { json.value = pretty(doc); touch(); await update(); if (i >= 0) visit(i); else if (player && !playing) { t = restAt(player.scenes.findLastIndex(s => s.t0 <= t)); player.draw(t); } },
-  picked: visit, removed(scene, at) { deleted.push({ scene, at }); offerUndo(true); }, choosePhoto(i) { photoFor = i; $('file').click(); },
+  picked: visit, removed(scene, at) { deleted.push({ scene, at }); offerUndo(true); }, choose(i, kind) { fileFor = i; $(kind === 'clip' ? 'video' : 'file').click(); },
 });
 /** Play one scene, then rest on its finished picture. */
 function visit(i) {
@@ -259,7 +282,17 @@ async function reveal(at) { view = 'scenes'; drawView(); await update(); cards.s
 const openPicker = createPicker($('picker'), { doc: () => doc, photoUrl, add: type => insert(readyScene(type)).catch(e => say(e.message, true)) });
 
 // Sound: your file plays with the preview and goes into the recording. It is not part of the JSON.
-let sound = null;
+let sound = null, mix = null;
+/** One place where sounds meet: the speakers and the recording both listen to it. */
+function mixer() {
+  if (!mix) { const ac = new AudioContext(); mix = { ac, out: ac.createMediaStreamDestination(), plugged: new WeakSet() }; }
+  return mix;
+}
+function plug(el) {
+  const { ac, out, plugged } = mixer();
+  if (plugged.has(el)) return;
+  const from = ac.createMediaElementSource(el); from.connect(ac.destination); from.connect(out); plugged.add(el);
+}
 function syncSound(on, seek = false) {
   if (!sound) return;
   const { el } = sound;
@@ -270,20 +303,19 @@ function syncSound(on, seek = false) {
 async function addSound(file) {
   const el = new Audio(URL.createObjectURL(file));
   await new Promise((ok, no) => { el.onloadedmetadata = ok; el.onerror = () => no(new Error('This browser cannot play that sound. Try an MP3.')); });
-  const ac = new AudioContext(), from = ac.createMediaElementSource(el), out = ac.createMediaStreamDestination();
-  from.connect(ac.destination); from.connect(out);
-  sound = { el, ac, track: out.stream.getAudioTracks()[0] };
+  plug(el); mixer().ac.resume();
+  sound = { el };
   $('sound').textContent = 'Remove sound';
   t = 0; setPlaying(true);
   const length = Number.isFinite(el.duration) ? el.duration : 0;
   say(`Sound added (${length.toFixed(1)} s). ${player && length > player.dur + 0.5 ? `The video is ${player.dur.toFixed(1)} s, so the end is cut.` : 'It will be in the recording.'}`);
 }
 function removeSound() {
-  sound.el.pause(); URL.revokeObjectURL(sound.el.src); sound.ac.close(); sound = null;
+  sound.el.pause(); URL.revokeObjectURL(sound.el.src); sound = null;
   $('sound').textContent = 'Add sound'; say('Sound removed.');
 }
 
-let photoFor = -1;                         // the scene whose "Choose photo" was pressed
+let fileFor = -1;                          // the scene whose "Choose photo" or "Choose clip" was pressed
 async function addPhoto(file, into) {
   let bmp;
   try { bmp = await createImageBitmap(file); } catch { throw new Error('This browser cannot open that image. Try a JPG or PNG.'); }
@@ -298,6 +330,24 @@ async function addPhoto(file, into) {
   doc.scenes[at].src = name; json.value = pretty(doc); touch(); await reveal(at);
 }
 
+async function addClip(file, into) {
+  const url = URL.createObjectURL(file);
+  let video;
+  say('Opening the clip…');
+  try { video = await openClip(url); } catch { URL.revokeObjectURL(url); throw new Error('This browser cannot play that clip. Try an MP4 (H.264) or a WebM file.'); }
+  const same = f => f && f.size === file.size && f.lastModified === file.lastModified;
+  let name = file.name || 'clip.mp4';
+  for (let n = 2; clips.has(name) && !same(clips.get(name).file); n++) name = `${n}-${file.name}`;
+  needDoc();
+  if (!clips.has(name)) clips.set(name, { file, url });
+  const empty = s => s?.type === 'clip' && !clips.has(s.src) && !/^(https?|data):/i.test(s.src), at = doc.scenes[into]?.type === 'clip' ? into : doc.scenes.findIndex(empty);
+  const s = at < 0 ? { ...readyScene('clip') } : doc.scenes[at], fits = clipSeconds(video.duration, s.start < video.duration ? s.start : 0);
+  s.src = name; if (!(s.start < video.duration)) delete s.start;
+  s.sec = s.say ? Math.max(fits, Math.ceil(timeline({ scenes: [{ ...s, sec: undefined }] }).dur * 10) / 10) : fits;       // the scene lasts as long as the clip, or its caption
+  if (at < 0) { await insert(s); return; }
+  json.value = pretty(doc); touch(); await reveal(at);
+}
+
 function loop(now) {
   const step = Math.min(0.1, (now - last) / 1000); last = now;
   if (player && playing) {
@@ -306,6 +356,7 @@ function loop(now) {
     else if (t >= player.dur) { if (recorder) { t = player.dur - 0.001; recorder.stop(); setPlaying(false); } else { t = 0; syncSound(true, true); } }
     player.draw(t); syncSound(playing);
   }
+  if (player) follow(player, t, playing, () => { if (!playing) player?.draw(t); });
   if (player) { $('seek').value = t / player.dur; $('time').textContent = `${t.toFixed(1)} s`; cards.mark(player.scenes.findLastIndex(s => s.t0 <= t)); }
   requestAnimationFrame(loop);
 }
@@ -331,6 +382,7 @@ $('tab-scenes').onclick = () => setView('scenes'); $('tab-json').onclick = () =>
 document.querySelector('[role=tablist]').onkeydown = e => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { e.preventDefault(); setView(e.key === 'Home' ? 'scenes' : e.key === 'End' ? 'json' : view === 'json' ? 'scenes' : 'json', true); } };
 $('trouble').querySelector('button').onclick = () => { setView('json'); json.focus(); };
 json.oninput = () => { touch(); clearTimeout(typing); typing = setTimeout(() => { readBox(); update(); }, 250); };
+for (const r of document.getElementsByName('size')) r.onchange = () => { put(doc, 'size', r.value === '9:16' ? undefined : r.value); changed(); };
 for (const r of document.getElementsByName('look')) r.onchange = () => { doc.look = r.value; drawAccent(); changed(); };
 $('accent').oninput = e => { doc.accent = e.target.value.toUpperCase(); drawAccent(); changed(); };
 $('ownaccent').onclick = () => { delete doc.accent; drawAccent(); changed(); $('accent').focus(); };
@@ -361,20 +413,28 @@ $('audio').onchange = async e => {
   const [file] = e.target.files; e.target.value = '';
   if (file) await addSound(file).catch(err => say(err.message, true));
 };
-$('photo').onclick = () => { photoFor = -1; $('file').click(); };
+$('photo').onclick = () => { fileFor = -1; $('file').click(); };
 $('file').onchange = async e => {
   const [file] = e.target.files; e.target.value = '';
-  if (file) await addPhoto(file, photoFor).catch(err => say(err.message, true));
+  if (file) await addPhoto(file, fileFor).catch(err => say(err.message, true));
 };
+$('clip').onclick = () => { fileFor = -1; $('video').click(); };
+$('video').onchange = async e => {
+  const [file] = e.target.files; e.target.value = '';
+  if (file) await addClip(file, fileFor).catch(err => say(err.message, true));
+};
+const clipNames = () => { try { return [...new Set(parse(json.value).scenes.filter(s => s?.type === 'clip' && clips.has(s.src)).map(s => s.src))]; } catch { return []; } };
 $('save').onclick = () => {
   let text = json.value;
   try { const d = parse(text); if (d.scenes.some(s => uploads.has(s?.src))) text = pretty(withUploads(d)); } catch { /* save it as typed */ }
   download(new Blob([text], { type: 'application/json' }), 'short.json');
+  const names = clipNames();
+  if (names.length) say(`Saved. The JSON does not hold your clip. Keep ${names.join(', ')} next to it, and choose it again if you open the JSON here.`);
 };
 $('share').onclick = () => {
   try {
     if (needDoc().scenes.some(s => uploads.has(s?.src) || String(s?.src).startsWith('data:'))) { say('Your photos stay on this device, so a link cannot carry them. Use Download JSON instead.', true); return; }
-    copy(`${location.origin}${location.pathname}#s=${encode(JSON.stringify(doc))}`, 'Link copied. The whole script is inside it.'); } catch (e) { say(e.message, true); }
+    copy(`${location.origin}${location.pathname}#s=${encode(JSON.stringify(doc))}`, clipNames().length ? 'Link copied. Your clip is not in it: it stays on this device, so others see “Add a clip” there.' : 'Link copied. The whole script is inside it.'); } catch (e) { say(e.message, true); }
 };
 $('prompt').onclick = async () => {
   const topic = $('topic').value.trim();
@@ -393,7 +453,8 @@ $('record').onclick = async () => {
   if (!type) { say('This browser cannot record. Use the render command instead.', true); return; }
   const chunks = [], lock = on => { $('editor').inert = on; $('toast').inert = on; for (const x of ['record', 'play', 'seek']) $(x).disabled = on; };
   const stream = canvas.captureStream(30);
-  if (sound) stream.addTrack(sound.track);
+  const loud = player.scenes.flatMap((s, i) => (s.type === 'clip' && s.sound && player.clips.has(i) ? [player.clips.get(i)] : []));
+  if (sound || loud.length) { const { ac, out } = mixer(); loud.forEach(plug); ac.resume(); stream.addTrack(out.stream.getAudioTracks()[0].clone()); }
   recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12_000_000 });
   recorder.ondataavailable = e => chunks.push(e.data);
   recorder.onstop = () => {
@@ -401,7 +462,9 @@ $('record').onclick = async () => {
     download(new Blob(chunks, { type }), type.startsWith('video/mp4') ? 'short.mp4' : 'short.webm'); say('Saved to your downloads.');
   };
   lock(true); stopAt = null;
-  t = 0; setPlaying(true); player.draw(0); recorder.start(); say('Recording in real time. Keep this tab in front.');
+  t = 0; setPlaying(false);
+  await Promise.all(player.scenes.map((s, i) => (player.clips.has(i) ? seekTo(player.clips.get(i), s.start || 0).catch(() => {}) : null)));      // every clip stands at its first frame
+  setPlaying(true); player.draw(0); recorder.start(); say('Recording in real time. Keep this tab in front.');
 };
 
 // A share link wins over saved work, and saved work wins over the first example.
@@ -410,6 +473,7 @@ addEventListener('hashchange', () => { if (link()) location.reload(); });
 $('back').hidden = !before;
 async function start() {
   let bad = '';
+  for (const [name, file] of await box.all()) { clips.set(name, { file, url: URL.createObjectURL(file) }); boxed.set(name, true); }
   if (link()) {
     try {
       const d = JSON.parse(decode(link()[1]));

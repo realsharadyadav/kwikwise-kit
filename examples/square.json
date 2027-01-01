@@ -1,0 +1,10 @@
+{
+  "look": "cream",
+  "size": "1:1",
+  "scenes": [
+    { "type": "title", "text": "Square works too", "say": "The same scenes fit a square post.", "shatter": true },
+    { "type": "list", "title": "Good for", "items": ["Feed posts", "Slides in a carousel", "Product pages"], "say": "Use it for posts in a feed." },
+    { "type": "quiz", "question": "How many sides are equal?", "options": ["Two", "Three", "All four"], "answer": 3, "sec": 5 },
+    { "type": "end", "text": "Try a shape", "sub": "tall, square or wide", "sec": 2.4 }
+  ]
+}

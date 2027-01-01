@@ -9,22 +9,39 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FPS, H, W, problems, timeline } from './src/script.js';
+import { FPS, problems, sizeOf, timeline } from './src/script.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.svg': 'image/svg+xml', '.md': 'text/plain' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.svg': 'image/svg+xml', '.md': 'text/plain',
+  '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.ogv': 'video/ogg' };
 const fail = msg => { console.error(msg); process.exit(1); };
 
-function serve(port) {
+/** Serves the kit, and the clips a script names as /clip/0, /clip/1… Nothing else on the disk can be asked for. */
+function serve(port, clips = []) {
   const server = createServer((req, res) => {
     let path;
     try { path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { res.writeHead(400).end(); return; }
+    const clip = path.match(/^[\\/]clip[\\/](\d+)$/);
+    if (clip) { sendClip(req, res, clips[Number(clip[1])]); return; }
     const file = join(ROOT, path.endsWith(sep) ? join(path, 'index.html') : path);
     if (!file.startsWith(ROOT) || path.includes(`${sep}.`) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end('Not found'); return; }
     res.writeHead(200, { 'Content-Type': `${TYPES[extname(file)] || 'application/octet-stream'}; charset=utf-8`, 'Cache-Control': 'no-store' });
     createReadStream(file).pipe(res);
   });
   return new Promise((ok, no) => server.once('error', no).listen(port, '127.0.0.1', () => ok(server)));
+}
+
+/** A video player asks for pieces of a file, so this answers ranges. */
+function sendClip(req, res, file) {
+  if (!file) { res.writeHead(404).end('Not found'); return; }
+  const { size } = statSync(file), range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
+  let from = 0, to = size - 1;
+  if (range?.[1]) { from = Number(range[1]); if (range[2]) to = Math.min(to, Number(range[2])); } else if (range?.[2]) from = Math.max(0, size - Number(range[2]));
+  if (from > to) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end(); return; }
+  res.writeHead(range ? 206 : 200, { 'Content-Type': TYPES[extname(file).toLowerCase()], 'Content-Length': to - from + 1, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store', ...(range && { 'Content-Range': `bytes ${from}-${to}/${size}` }) });
+  const stream = createReadStream(file, { start: from, end: to });
+  stream.on('error', () => res.destroy()); res.on('close', () => stream.destroy());
+  stream.pipe(res);
 }
 
 function findChrome() {
@@ -57,13 +74,14 @@ async function openTab(url) {
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const evaluate = async expression => {
       const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
-      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+      if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception?.description || r.exceptionDetails.text).replace(/^\w*Error: /, '').replace(/\n\s+at [\s\S]*$/, ''));
       return r.result.value;
     };
     return { evaluate, close };
   } catch (e) { await close(); throw e; }
 }
 
+/** The checked script, and the clip files it names. Their `src` becomes the address the render page asks for. */
 function readScript(file) {
   if (!file) fail('Name a script, for example: kwikwise-kit render examples/launch.json');
   let doc;
@@ -76,14 +94,35 @@ function readScript(file) {
     if (!existsSync(path)) fail(`Photo not found: ${path}`);
     s.src = `data:${type};base64,${readFileSync(path, 'base64')}`;
   }
-  return doc;
+  const clips = [];
+  doc.scenes.forEach((s, i) => {
+    if (s.type !== 'clip' || /^(https?|data):/i.test(s.src)) return;
+    const path = resolve(dirname(file), s.src);
+    if (!TYPES[extname(path).toLowerCase()]?.startsWith('video/')) fail(`Scene ${i + 1}: ${s.src} is not a video this can read. Use MP4, MOV or WebM.`);
+    if (!existsSync(path) || !statSync(path).isFile()) fail(`Scene ${i + 1}: clip not found: ${path}`);
+    if (!clips.includes(path)) clips.push(path);
+    s.src = `/clip/${clips.indexOf(path)}`;
+  });
+  return { doc, clips };
+}
+
+/** ffmpeg arguments for the sound: the --audio file and every clip with "sound": true, each at its own place. */
+function soundArgs(doc, clips, audio) {
+  const parts = timeline(doc).scenes.filter(s => s.type === 'clip' && s.sound).map(s => ({ path: clips[Number(s.src.match(/^\/clip\/(\d+)$/)?.[1])] ?? s.src, s }))
+    .filter(({ path }) => /Stream.*Audio:/.test(spawnSync('ffmpeg', ['-hide_banner', '-i', path], { encoding: 'utf8' }).stderr));
+  if (!parts.length) return audio ? ['-i', audio, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '192k'] : [];
+  const inputs = parts.flatMap(({ path, s }) => ['-ss', String(s.start || 0), '-t', String(s.len), '-i', path]), all = parts.length + (audio ? 1 : 0);
+  const even = 'aresample=48000,aformat=channel_layouts=stereo', chains = parts.map(({ s }, i) => `[${i + 1}:a:0]${even},adelay=${Math.round(s.t0 * 1000)}:all=1[a${i}]`);
+  if (audio) { inputs.push('-i', audio); chains.push(`[${all}:a:0]${even}[a${all - 1}]`); }
+  const mix = `${chains.map((_, i) => `[a${i}]`).join('')}amix=inputs=${all}:duration=longest:normalize=0,alimiter=limit=0.97[mix]`;
+  return [...inputs, '-filter_complex', [...chains, mix].join(';'), '-map', '0:v', '-map', '[mix]', '-c:a', 'aac', '-b:a', '192k'];
 }
 
 async function render(file, out, audio) {
-  const doc = readScript(file), { dur } = timeline(doc), frames = Math.round(dur * FPS);
+  const { doc, clips } = readScript(file), { dur } = timeline(doc), frames = Math.round(dur * FPS);
   if (audio && !existsSync(audio)) fail(`Audio file not found: ${audio}`);
   if (spawnSync('ffmpeg', ['-version']).error) fail('ffmpeg was not found. Install it first: https://ffmpeg.org/download.html');
-  const server = await serve(0), started = Date.now();
+  const server = await serve(0, clips), started = Date.now();
   let tab;
   try {
     tab = await openTab(`http://127.0.0.1:${server.address().port}/render.html`);
@@ -93,7 +132,7 @@ async function render(file, out, audio) {
     }
     await tab.evaluate(`load(${JSON.stringify(doc)})`);
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-',
-      ...(audio ? ['-i', audio, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '192k'] : []), '-t', String(frames / FPS),
+      ...soundArgs(doc, clips, audio), '-t', String(frames / FPS),
       '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
       '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
     const done = new Promise((ok, no) => { ff.once('error', no); ff.once('close', code => (code ? no(new Error(`ffmpeg stopped with code ${code}.`)) : ok())); });
@@ -106,7 +145,7 @@ async function render(file, out, audio) {
     ff.stdin.end();
     await done;
   } finally { await tab?.close(); server.close(); }
-  console.log(`${process.stdout.isTTY ? '\r' : ''}${out}: ${dur.toFixed(1)} s, ${W}x${H}, ${FPS} fps, rendered in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  console.log(`${process.stdout.isTTY ? '\r' : ''}${out}: ${dur.toFixed(1)} s, ${sizeOf(doc).join('x')}, ${FPS} fps, rendered in ${((Date.now() - started) / 1000).toFixed(1)} s`);
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -119,7 +158,7 @@ try {
     const out = option('-o', '--out'), audio = option('--audio');
     await render(rest[0], out || (rest[0] || '').replace(/(\.json)?$/, '.mp4'), audio);
   } else if (cmd === 'check') {
-    const doc = readScript(rest[0]);
+    const { doc } = readScript(rest[0]);
     console.log(`OK: ${doc.scenes.length} scenes, ${timeline(doc).dur.toFixed(1)} s`);
   } else {
     console.log('kwikwise-kit dev [--port 4400]\nkwikwise-kit render script.json [-o out.mp4] [--audio voice.mp3]\nkwikwise-kit check script.json');
