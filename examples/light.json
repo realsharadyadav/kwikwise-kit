@@ -1,0 +1,14 @@
+{
+  "look": "light",
+  "handle": "kwikwise-kit",
+  "scenes": [
+    { "type": "title", "text": "Aisi video banani hai?", "sec": 2.4 },
+    { "type": "swap", "title": "Ek shabd badlo", "swaps": ["Chai", "Pizza", "Space"], "sec": 5.2 },
+    { "type": "number", "kicker": "video editor chahiye", "value": 0, "label": "Ek bhi nahi", "sec": 2.4 },
+    { "type": "steps", "title": "Playground kholo", "rows": [{ "label": "Topic likho", "sub": "jo bhi samjhana ho" }, { "label": "Copy AI prompt", "sub": "apne AI chat me daalo" }, { "label": "JSON paste karo", "sub": "phir Record dabao" }], "sec": 4 },
+    { "type": "chart", "data": [3, 5, 4, 7, 6, 9, 8, 13, 12, 18, 17, 26], "label": "Charts bhi", "source": "Illustration", "sec": 2.2 },
+    { "type": "bars", "title": "Bar race bhi", "items": [{ "name": "Ye jeeta", "value": 96 }, { "name": "Bas thoda peeche", "value": 71 }, { "name": "Aaj nahi", "value": 38 }], "source": "Illustration", "sec": 2.6 },
+    { "type": "card", "title": "Free hai", "sub": "open source, apna banao aur badlo", "tags": ["MIT", "v0.1.0"], "sec": 2.4 },
+    { "type": "end", "text": "Ab tumhari baari", "sub": "github.com/realsharadyadav/kwikwise-kit", "sec": 3 }
+  ]
+}

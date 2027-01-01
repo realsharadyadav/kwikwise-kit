@@ -21,7 +21,7 @@ function fit(cx, text, maxW, { px = 150, min = 48, maxLines = 4, font = FONT } =
 
 function lines(cx, block, x, y, color, opts = {}) {
   const lh = block.px * 1.14, top = y - (block.lines.length - 1) * lh / 2;
-  block.lines.forEach((l, i) => txt(cx, l, x, top + i * lh, block.px, color, opts));
+  block.lines.forEach((l, i) => txt(cx, l, x, top + i * lh, block.px, typeof color === 'function' ? color(i) : color, opts));
   return top + block.lines.length * lh;
 }
 
@@ -32,7 +32,61 @@ function heading(cx, text, y, t) {
   cx.restore();
 }
 
+/** The colours of scene i. Looks without `colors` use their accent everywhere. */
+const hue = i => (look.colors ? look.colors[i % look.colors.length] : [look.accent, look.accent + '33', look.accent + '33']);
+
+/** The light look's background: drifting pastels and a few floating shapes. */
+function pastel(cx, t, [main, a, b]) {
+  cx.fillStyle = look.ground; cx.fillRect(0, 0, W, H);
+  const blob = (x, y, r, c) => { const g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(0.45, c + 'B0'); g.addColorStop(1, c + '00'); cx.fillStyle = g; cx.fillRect(0, 0, W, H); };
+  blob(120 + Math.sin(t * 0.7) * 130, 260 + Math.cos(t * 0.6) * 110, 1000, a);
+  blob(1000 + Math.cos(t * 0.5) * 130, 1640 + Math.sin(t * 0.8) * 120, 1050, b);
+  blob(1040 + Math.sin(t * 0.4) * 90, 520, 560, '#E4F6FF');
+  const shapes = [[120, 190, 42, 0], [960, 180, 32, 1], [90, 1560, 40, 1], [960, 1500, 60, 0], [820, 1720, 26, 2], [250, 1740, 30, 2], [1000, 960, 22, 2], [60, 960, 24, 2]];
+  shapes.forEach(([x, y, s, kind], i) => {
+    cx.save(); cx.translate(x + Math.sin(t * 0.9 + i * 2) * 22, y + Math.cos(t * 1.1 + i) * 30); cx.rotate(t * 0.5 + i); cx.globalAlpha = 0.5;
+    cx.strokeStyle = cx.fillStyle = hue(i)[0]; cx.lineWidth = 10; cx.beginPath();
+    if (kind === 0) { cx.arc(0, 0, s, 0, 7); cx.stroke(); } else if (kind === 1) { cx.roundRect(-s, -s, s * 2, s * 2, 18); cx.stroke(); } else { cx.arc(0, 0, s * 0.6, 0, 7); cx.fill(); }
+    cx.restore();
+  });
+}
+/** Two soft sheets sweep up over each cut. k 0→1→2: covering, covered, leaving. */
+function sweep(cx, k, colors) {
+  colors.forEach((c, i) => {
+    const p = clamp(k * 1.25 - (k < 1 ? i * 0.25 : (1 - i) * 0.25), 0, 2), top = p < 1 ? H + 160 - (H + 320) * eo(p) : -160, bottom = p < 1 ? H + 200 : H + 160 - (H + 340) * eo(p - 1);
+    if (p <= 0 || p >= 2) return;
+    cx.fillStyle = c; cx.beginPath(); cx.moveTo(0, top); cx.quadraticCurveTo(W / 2, top - 130, W, top); cx.lineTo(W, bottom); cx.quadraticCurveTo(W / 2, bottom - 130, 0, bottom); cx.fill();
+  });
+}
+
 const DRAW = {
+  swap(cx, s, t) {
+    heading(cx, s.title, 330, t);
+    const each = (s.len - 0.5) / s.swaps.length, i = clamp(Math.floor((t - 0.3) / each), 0, s.swaps.length - 1), at = t - 0.3 - i * each, word = s.swaps[i], c = hue(i + 1);
+    const mono = Math.min(46, 940 / word.length), [cy, half] = s.words.length ? [1150, 240] : [1210, 310];   // leaves room for captions
+    const inn = eo(seg(t, 0.1, 0.5)), typed = word.slice(0, Math.ceil(word.length * seg(at, 0, 0.35)));
+    cx.save(); cx.globalAlpha = inn; cx.translate(0, (1 - inn) * 120);
+    panel(cx, 70, 450, 940, 330, { r: 40, shadow: 40 });
+    ['#FF8FA9', '#8FC4FF', '#7FE0CC'].forEach((d, n) => { cx.fillStyle = d; cx.beginPath(); cx.arc(125 + n * 44, 505, 13, 0, 7); cx.fill(); });
+    txt(cx, 'video.json', 950, 505, 30, look.dim, { font: MONO, align: 'right' });
+    txt(cx, '"type": "title",', 120, 600, 46, look.dim, { font: MONO, align: 'left' });
+    cx.fillStyle = c[1]; cx.beginPath(); cx.roundRect(96, 648, 888, 88, 22); cx.fill();
+    txt(cx, '"text": "', 120, 692, 46, look.dim, { font: MONO, align: 'left' });
+    cx.font = `46px ${MONO}`; const x0 = 120 + cx.measureText('"text": "').width;
+    cx.font = `${mono}px ${MONO}`; const w = cx.measureText(typed).width;
+    txt(cx, typed, x0, 692, mono, c[0], { font: MONO, align: 'left' });
+    if (at < 0.45 || t % 0.5 < 0.25) { cx.fillStyle = c[0]; cx.fillRect(x0 + w + 3, 666, 5, 52); }
+    txt(cx, '"', x0 + w + 10, 692, 46, look.dim, { font: MONO, align: 'left' });
+    cx.restore();
+    const k = pop(t - 0.35), hit = pop(at - 0.35, 2.6, 6);
+    cx.save(); cx.translate(W / 2, cy); cx.scale(k, k);
+    cx.save(); cx.shadowColor = look.shade; cx.shadowBlur = 60; cx.shadowOffsetY = 24; cx.fillStyle = c[0]; cx.beginPath(); cx.roundRect(-400, -half, 800, half * 2, 64); cx.fill(); cx.restore();
+    cx.save(); cx.beginPath(); cx.roundRect(-400, -half, 800, half * 2, 64); cx.clip();
+    for (let r = 0; r < 3; r++) { const q = seg(at, 0.3 + r * 0.1, 1.1 + r * 0.1); cx.globalAlpha = (1 - q) * 0.5; cx.strokeStyle = '#fff'; cx.lineWidth = 16; cx.beginPath(); cx.arc(0, 0, q * 560, 0, 7); if (q > 0) cx.stroke(); }
+    cx.globalAlpha = 1;
+    if (at > 0.35) { cx.scale(hit, hit); cx.rotate((1 - hit) * 0.12); lines(cx, fit(cx, word.toUpperCase(), 590, { px: 210, maxLines: 2 }), 0, 0, '#FFFFFF'); }
+    cx.restore(); cx.restore();
+  },
   title(cx, s, t, art) {
     const end = s.shatter ? seg(t, s.len - 0.7, s.len) : 0;
     const p = Math.min(seg(t, 0, 0.75), 1 - end);
@@ -61,7 +115,7 @@ const DRAW = {
       txt(cx, it.name, 80, y, 42, look.ink, { align: 'left', max: 620, alpha: seg(t, 0.25 + i * 0.14, 0.5 + i * 0.14) });
       txt(cx, `${Number((it.value * p).toFixed(Number.isInteger(it.value) ? 0 : 1)).toLocaleString('en-US')}${s.unit || ''}`, W - 80, y, 42, best ? look.accent : look.dim, { align: 'right', max: 280 });
       cx.fillStyle = look.track; cx.beginPath(); cx.roundRect(80, y + 38, W - 160, 46, 23); cx.fill();
-      cx.save(); cx.fillStyle = best ? look.accent : look.dim;
+      cx.save(); cx.fillStyle = look.colors ? hue(i + 5)[0] : best ? look.accent : look.dim;
       if (best && look.glow) { cx.shadowColor = look.accent; cx.shadowBlur = 36; }
       cx.beginPath(); cx.roundRect(80, y + 38, Math.max(46, (W - 160) * it.value / hi * p), 46, 23); cx.fill(); cx.restore();
     });
@@ -69,7 +123,7 @@ const DRAW = {
   },
   chart(cx, s, t) {
     const up = s.data.at(-1) >= s.data[0];
-    chartCloseup(cx, s.data, eo(seg(t, 0.15, Math.min(1.7, s.len * 0.7))), { y: 640, h: 640, color: up ? look.good : look.alarm, label: s.label, source: s.source });
+    chartCloseup(cx, s.data, eo(seg(t, 0.15, Math.min(1.7, s.len * 0.7))), { y: 640, h: 640, color: !up ? look.alarm : look.colors ? look.accent : look.good, label: s.label, source: s.source });
   },
   list(cx, s, t) {
     heading(cx, s.title, 430, t);
@@ -122,7 +176,7 @@ const DRAW = {
 const PREPARE = {
   title(s) {
     const probe = document.createElement('canvas').getContext('2d'), block = fit(probe, s.text.toUpperCase(), 940, { px: 190, maxLines: 4 });
-    const img = sprite(1000, Math.ceil(block.lines.length * block.px * 1.14 + 40), (c, w, h) => lines(c, block, w / 2, h / 2, look.ink));
+    const img = sprite(1000, Math.ceil(block.lines.length * block.px * 1.14 + 40), (c, w, h) => lines(c, block, w / 2, h / 2, l => (look.colors && l % 2 ? hue(l >> 1)[0] : look.ink)));
     return { img, dots: particles(img, 10) };
   },
   card(s) {
@@ -149,16 +203,31 @@ export function createPlayer(canvas, doc) {
   const wrong = problems(doc);
   if (wrong.length) throw new Error(wrong.join('\n'));
   const { scenes, dur } = timeline(doc), cx = canvas.getContext('2d');
-  const setLook = () => useLook(doc.look || 'dark', doc.accent ? { accent: doc.accent } : {});
-  setLook();
-  const art = scenes.map(s => PREPARE[s.type]?.(s));
+  const { colors } = LOOKS[doc.look || 'dark'];
+  const setLook = i => useLook(doc.look || 'dark', {
+    ...(colors && { accent: colors[i % colors.length][0] }),
+    ...(doc.accent && { accent: doc.accent, colors: colors?.map(c => [doc.accent, ...c.slice(1)]) }),
+  });
+  const art = scenes.map((s, i) => { setLook(i); return PREPARE[s.type]?.(s); });
 
   function draw(time) {
     const t = clamp(time, 0, dur - 1e-6), i = Math.max(0, scenes.findLastIndex(s => s.t0 <= t)), s = scenes[i], local = t - s.t0;
-    setLook();
+    setLook(i);
     cx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-    stage(cx, t);
-    shot(cx, local, s.len, () => DRAW[s.type](cx, s, local, art[i]));
+    const scene = () => DRAW[s.type](cx, s, local, art[i]);
+    if (colors) {
+      pastel(cx, t, hue(i));
+      cx.save();
+      if (!s.words.length) { cx.translate(W / 2, 960); cx.scale(1.04, 1.04); cx.translate(-W / 2, s.type === 'swap' ? -850 : -870); }   // no captions: use the room below
+      shot(cx, local, s.len, scene, { push: 0.03 });
+      cx.restore();
+      const left = s.len - local;
+      if (i < scenes.length - 1 && left < 0.2) sweep(cx, 1 - left / 0.2, [hue(i + 1)[1], hue(i + 1)[0]]);
+      else if (i && local < 0.3) sweep(cx, 1 + local / 0.3, [hue(i)[1], hue(i)[0]]);
+    } else {
+      stage(cx, t);
+      shot(cx, local, s.len, scene);
+    }
     if (s.words.length) captions(cx, s.words, local, { y: 1500 });
     if (doc.handle) txt(cx, doc.handle, W / 2, 150, 34, look.dim, { font: MONO });
     cx.fillStyle = look.track; cx.fillRect(0, H - 12, W, 12);

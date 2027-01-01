@@ -21,6 +21,7 @@ export const SCENES = {
   terminal: { lines: [listOf(v => typeof v === 'string', 1, 9), 'a list of 1-9 lines; start a typed one with "$ "', true], title: [isText, 'text'] },
   code: { file: [isText, 'text', true], code: [v => isText(v) || listOf(l => typeof l === 'string', 1, 200)(v), 'text or a list of lines', true],
     from: [isNum, 'a line number'], to: [isNum, 'a line number'], added: [listOf(isNum, 0, 200), 'a list of line numbers'] },
+  swap: { title: [isText, 'text', true], swaps: [listOf(isText, 2, 4), 'a list of 2-4 words', true] },
   end: { text: [isText, 'text', true], sub: [isText, 'text'] },
 };
 
@@ -28,7 +29,7 @@ export const SCENES = {
 export function problems(doc) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return ['The script must be a JSON object with a "scenes" list.'];
   const out = [];
-  if (doc.look !== undefined && !['dark', 'cream'].includes(doc.look)) out.push('look must be "dark" or "cream".');
+  if (doc.look !== undefined && !['dark', 'cream', 'light'].includes(doc.look)) out.push('look must be "dark", "cream" or "light".');
   if (doc.accent !== undefined && !/^#[0-9a-f]{6}$/i.test(doc.accent)) out.push('accent must be a colour like "#F97316".');
   if (doc.handle !== undefined && !isText(doc.handle)) out.push('handle must be text.');
   if (!Array.isArray(doc.scenes) || !doc.scenes.length) return [...out, 'Add at least one scene to "scenes".'];

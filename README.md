@@ -47,13 +47,14 @@ Add your voice or music with `--audio voice.mp3`. Caption timing is estimated fr
 | `steps` | A hand taps through settings |
 | `terminal` | Commands type themselves |
 | `code` | Lines light up as you explain them |
+| `swap` | A word changes in the script and the picture changes with it |
 | `end` | The closing card |
 
-Every field is listed in [PROMPT.md](PROMPT.md), the same text the AI gets. There are two looks, `dark` and `cream`, and any `accent` colour.
+Every field is listed in [PROMPT.md](PROMPT.md), the same text the AI gets. There are three looks: `dark`, `cream` and `light`, which gives every scene its own pastel. Any of them takes an `accent` colour.
 
 ## Why it works well with AI
 
-- **A small format.** Ten scene types, plain fields. A mistake comes back as a sentence such as `Scene 2 (number) needs "value"`, which you can paste straight back to the AI.
+- **A small format.** Eleven scene types, plain fields. A mistake comes back as a sentence such as `Scene 2 (number) needs "value"`, which you can paste straight back to the AI.
 - **The same frame every time.** Each frame depends only on the script and the time, with no randomness. Changing one scene doesn't disturb the others.
 - **Just canvas.** Use the pieces in your own page: `import { odometer, swarm, tilt } from './src/motion.js'`.
 

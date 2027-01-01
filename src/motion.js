@@ -5,7 +5,8 @@ import { clamp, lerp, seg, eo, eio, back, hash, TAU } from './anim.js';
 export const FONT = '"Arial Black","Helvetica Neue",Impact,sans-serif';
 export const MONO = 'Menlo,Consolas,"DejaVu Sans Mono",monospace';
 
-/** Two looks: 'dark' (default) and 'cream'. Call useLook('cream') before drawing. */
+/** Three looks: 'dark' (default), 'cream' and 'light'. Call useLook('cream') before drawing.
+ *  `colors` gives each scene its own [strong, pastel, pastel] in turn. */
 export const LOOKS = {
   dark: { ground: '#0c0908', ink: '#FFF7ED', dim: '#C4B5A0', card: '#17120f', accent: '#F97316', hot: '#FB7185', good: '#7CFC9A', alarm: '#ff6b6b',
     edge: 'rgba(255,255,255,.12)', shade: 'rgba(0,0,0,.6)', sheen: 'rgba(255,255,255,.09)', dust: '#fff', grid: 0.4, rays: 0.14,
@@ -13,6 +14,11 @@ export const LOOKS = {
   cream: { ground: '#F5EDDC', ink: '#241A12', dim: '#6F6050', card: '#FFFBF2', accent: '#C94F08', hot: '#BE2F59', good: '#137A39', alarm: '#dc2626',
     edge: 'rgba(80,55,30,.16)', shade: 'rgba(110,80,45,.28)', sheen: 'rgba(255,255,255,.5)', dust: '#8a6d4b', grid: 0.75, rays: 0.3,
     clear: 'rgba(130,95,55,0)', vignette: 'rgba(130,95,55,.22)', capEdge: 'rgba(255,251,242,.95)', capOn: '#fff', track: 'rgba(60,40,20,.1)', glow: false },
+  light: { ground: '#FFFFFF', ink: '#20235A', dim: '#747AA6', card: '#FFFFFF', accent: '#6C6BFF', hot: '#FF6F9F', good: '#17B890', alarm: '#FF6B6B',
+    edge: 'rgba(90,100,190,.14)', shade: 'rgba(90,100,190,.26)', sheen: 'rgba(255,255,255,.7)', dust: '#A9B0E8', grid: 0, rays: 0,
+    clear: 'rgba(255,255,255,0)', vignette: 'rgba(255,255,255,0)', capEdge: '#fff', capOn: '#fff', track: 'rgba(90,100,190,.13)', glow: false,
+    colors: [['#6C6BFF', '#DAD9FF', '#FFDCEB'], ['#FF6F9F', '#FFD9E6', '#DCE9FF'], ['#12B5A6', '#CFF5EE', '#E3DEFF'],
+      ['#3D9BFF', '#D3E9FF', '#FFE0EC'], ['#9A5CFF', '#E9DBFF', '#D2F4F0'], ['#FF7A66', '#FFDED8', '#DAE6FF']] },
 };
 export let look = LOOKS.dark;
 export const useLook = (name, over = {}) => (look = { ...(LOOKS[name] || LOOKS.dark), ...over });
