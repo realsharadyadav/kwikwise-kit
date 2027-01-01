@@ -1,5 +1,7 @@
 // The script format: validation and timing. No DOM here, so it runs in Node and in the browser.
 
+import { placeWords } from './speech.js';
+
 export const W = 1080, H = 1920, FPS = 30, MAX_SECONDS = 180;
 /** The shapes a video can have: [width, height]. */
 export const SIZES = { '9:16': [W, H], '1:1': [1080, 1080], '16:9': [1920, 1080] };
@@ -50,6 +52,9 @@ export const SCENES = {
   end: { text: TEXT, sub: TEXT_ },
 };
 
+/** Stretches of talking in a take: [[from, to], …], one after the other. */
+const isSpeech = v => Array.isArray(v) && v.length <= 200 && v.every((p, i) => Array.isArray(p) && p.length === 2 && p.every(isNum) && p[0] >= (v[i - 1]?.[1] ?? 0) && p[1] > p[0]);
+
 /** Every problem in a script, as plain sentences. An empty list means it will render. */
 export function problems(doc) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return ['The script must be a JSON object with a "scenes" list.'];
@@ -70,6 +75,8 @@ export function problems(doc) {
     }
     if (s.say !== undefined && typeof s.say !== 'string') out.push(`${at}: "say" must be text.`);
     if (s.sec !== undefined && !(isNum(s.sec) && s.sec >= 0.5 && s.sec <= 60)) out.push(`${at}: "sec" must be between 0.5 and 60.`);
+    if (s.voice !== undefined && !isText(s.voice)) out.push(`${at}: "voice" must be the name of a sound file.`);
+    if (s.speech !== undefined && !isSpeech(s.speech)) out.push(`${at}: "speech" must be a list of [from, to] in seconds, one after the other.`);
     if (s.type === 'quiz' && Array.isArray(s.options) && s.answer > s.options.length) out.push(`${at} (quiz): "answer" is ${s.answer}, but there are only ${s.options.length} options.`);
     if (s.type === 'code' && isNum(s.from) && isNum(s.to) && s.from > s.to) out.push(`${at} (code): "from" must not be after "to".`);
   });
@@ -83,7 +90,7 @@ const needs = s => ({ photo: 3, clip: 4, versus: 4, quiz: 5.5, chat: 1.2 + 1.1 *
 /** The second of a clip to show `local` seconds into its scene. After its end, the last frame stays. */
 export const clipTime = (s, local, length) => Math.max(0, Math.min((s.start || 0) + Math.max(0, local), length - 0.001));
 
-/** Scenes with t0, len and timed caption words. Without "sec", a scene lasts as long as its line takes to say. */
+/** Scenes with t0, len and timed caption words. Without "sec", a scene lasts as long as its line takes to say. With "speech" the words follow the take. */
 export function timeline(doc) {
   let t0 = 0;
   const scenes = doc.scenes.map(s => {
@@ -91,7 +98,7 @@ export function timeline(doc) {
     const weight = said.map(w => 2 + w.length), total = weight.reduce((a, b) => a + b, 0);
     const len = s.sec ?? Math.max(needs(s), total * 0.062 + 0.7);
     let at = 0.12;
-    const words = said.map((w, i) => { const d = weight[i] / total * (len - 0.5), word = { w, t0: at, t1: at + d }; at += d; return word; });
+    const words = s.speech?.length ? placeWords(said, s.speech) : said.map((w, i) => { const d = weight[i] / total * (len - 0.5), word = { w, t0: at, t1: at + d }; at += d; return word; });
     const scene = { ...s, t0, len, words };
     t0 += len;
     return scene;

@@ -4,7 +4,7 @@ The object: {"size": "9:16", "1:1" or "16:9", "look": "dark", "cream" or "light"
 
 Leave out "size" for a tall video (9:16). Use "1:1" for a square post and "16:9" for a wide video. Every scene type works in each shape.
 
-Every scene has a "type" and a "say": the line spoken over it, which becomes the word-by-word captions. Leave out "sec" and the scene lasts as long as its line takes to say. Set "sec" (0.5 to 60) only to force a length.
+Every scene has a "type" and a "say": the line spoken over it, which becomes the word-by-word captions. Leave out "sec" and the scene lasts as long as its line takes to say. Set "sec" (0.5 to 60) only to force a length. Never add "voice" or "speech": the editor adds them when the user records.
 
 Scene types and their fields (? means optional):
 

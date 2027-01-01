@@ -24,7 +24,8 @@ function icon(name) {
 /**
  * The list of cards. `on` is how it talks to the page:
  * doc() the script, edited() after a field changes, moved(i) after scenes change place (i is the one to show),
- * picked(i) when a card opens, removed(scene, i), choose(i, 'photo' or 'clip'), auto(i) seconds a scene gets by itself.
+ * picked(i) when a card opens, removed(scene, i), choose(i, 'photo' or 'clip'), auto(i) seconds a scene gets by itself,
+ * voice(i) is its take '' (none), 'here' or 'missing', and speak(i, 'record' | 'play' | 'remove') acts on it.
  */
 export function createCards(list, on) {
   let open = -1, checks = [];
@@ -103,6 +104,14 @@ export function createCards(list, on) {
     return box;
   }
 
+  /** The voice of a scene: record, play, remove. */
+  function voiceRow(i) {
+    const has = on.voice(i), button = (what, text) => el('button', { type: 'button', 'data-voice': what, onclick: () => { on.speak(i, what); if (what === 'remove') { draw(); list.querySelector('[data-voice=record]')?.focus(); } } }, text);
+    return el('div', { class: 'field voice', role: 'group', 'aria-label': 'Your voice' }, el('span', {}, 'Your voice'),
+      el('div', { class: 'row' }, button('record', has === 'here' ? 'Record again' : 'Record voice'), has === 'here' && button('play', 'Play'), has && button('remove', 'Remove voice')),
+      el('small', { class: has === 'missing' ? 'wrong' : undefined }, has === 'missing' ? 'This scene has a voice, but it is not in this browser. Record it again, or remove it.' : has ? 'The scene is as long as your recording.' : 'Read the caption line yourself. The scene then lasts as long as you speak.'));
+  }
+
   /** Fill the open card's form. */
   function draw() {
     checks = [];
@@ -112,7 +121,7 @@ export function createCards(list, on) {
       card.querySelector('.open').setAttribute('aria-expanded', String(is));
       if (!is) { body.replaceChildren(); return; }
       const form = formOf(s?.type);
-      body.replaceChildren(...(form.length ? inputs(form, s) : [el('p', {}, 'This scene has a type the kit does not know. Fix it in the JSON tab, or delete it.')]));
+      body.replaceChildren(...(form.length ? [...inputs(form, s), voiceRow(i)] : [el('p', {}, 'This scene has a type the kit does not know. Fix it in the JSON tab, or delete it.')]));
     });
     recheck();
   }

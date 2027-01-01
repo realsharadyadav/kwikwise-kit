@@ -4,11 +4,12 @@
 // kwikwise-kit check script.json
 // No npm packages: Chrome is driven over its DevTools socket and the frames are piped to ffmpeg.
 import { spawn, spawnSync } from 'node:child_process';
-import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { musicFilter, voiceSpans } from './src/speech.js';
 import { FPS, problems, sizeOf, timeline } from './src/script.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
@@ -81,7 +82,16 @@ async function openTab(url) {
   } catch (e) { await close(); throw e; }
 }
 
-/** The checked script, and the clip files it names. Their `src` becomes the address the render page asks for. */
+/** A voice inside the script, as a file ffmpeg can read. It is deleted when the program ends. */
+let voiceDir;
+function unpackVoice(data, n) {
+  if (!voiceDir) { voiceDir = mkdtempSync(join(tmpdir(), 'kwikwise-voice-')); process.on('exit', () => rmSync(voiceDir, { recursive: true, force: true })); }
+  const path = join(voiceDir, String(n));
+  writeFileSync(path, Buffer.from(data, 'base64'));
+  return path;
+}
+
+/** The checked script, the clip files it names, and its voices by scene number. A clip's `src` becomes the address the render page asks for. */
 function readScript(file) {
   if (!file) fail('Name a script, for example: kwikwise-kit render examples/launch.json');
   let doc;
@@ -103,23 +113,34 @@ function readScript(file) {
     if (!clips.includes(path)) clips.push(path);
     s.src = `/clip/${clips.indexOf(path)}`;
   });
-  return { doc, clips };
+  const voices = new Map();
+  doc.scenes.forEach((s, i) => {
+    if (!s.voice) return;
+    const inside = s.voice.match(/^data:audio\/[^,]*;base64,(.*)$/s), path = inside ? unpackVoice(inside[1], i) : resolve(dirname(file), s.voice);
+    if (/^(https?|data):/i.test(s.voice) && !inside) fail(`Scene ${i + 1}: "voice" must be a sound file next to the script.`);
+    if (!existsSync(path) || !statSync(path).isFile()) fail(`Scene ${i + 1}: voice not found: ${path}\nIn the playground, Download JSON puts your voice inside the script.`);
+    voices.set(i, path); s.voice = 'voice';                                                                // the render page only draws
+  });
+  return { doc, clips, voices };
 }
 
-/** ffmpeg arguments for the sound: the --audio file and every clip with "sound": true, each at its own place. */
-function soundArgs(doc, clips, audio) {
-  const parts = timeline(doc).scenes.filter(s => s.type === 'clip' && s.sound).map(s => ({ path: clips[Number(s.src.match(/^\/clip\/(\d+)$/)?.[1])] ?? s.src, s }))
-    .filter(({ path }) => /Stream.*Audio:/.test(spawnSync('ffmpeg', ['-hide_banner', '-i', path], { encoding: 'utf8' }).stderr));
+/** ffmpeg arguments for the sound: the --audio file (quieter under a voice), every voice, and every clip with "sound": true, each at its own place. */
+function soundArgs(doc, clips, voices, audio) {
+  const hears = path => /Stream.*Audio:/.test(spawnSync('ffmpeg', ['-hide_banner', '-i', path], { encoding: 'utf8' }).stderr), { scenes } = timeline(doc), spans = voiceSpans(scenes);
+  const spoken = [...voices].map(([i, path]) => ({ path, s: { t0: scenes[i].t0, len: scenes[i].len } }));
+  for (const [i, path] of voices) if (!hears(path)) throw new Error(`Scene ${i + 1}: the voice is not a sound ffmpeg can read.`);
+  const parts = scenes.filter(s => s.type === 'clip' && s.sound).map(s => ({ path: clips[Number(s.src.match(/^\/clip\/(\d+)$/)?.[1])] ?? s.src, s }))
+    .filter(({ path }) => hears(path)).concat(spoken);
   if (!parts.length) return audio ? ['-i', audio, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '192k'] : [];
   const inputs = parts.flatMap(({ path, s }) => ['-ss', String(s.start || 0), '-t', String(s.len), '-i', path]), all = parts.length + (audio ? 1 : 0);
   const even = 'aresample=48000,aformat=channel_layouts=stereo', chains = parts.map(({ s }, i) => `[${i + 1}:a:0]${even},adelay=${Math.round(s.t0 * 1000)}:all=1[a${i}]`);
-  if (audio) { inputs.push('-i', audio); chains.push(`[${all}:a:0]${even}[a${all - 1}]`); }
+  if (audio) { inputs.push('-i', audio); chains.push(`[${all}:a:0]${even}${spans.length ? `,${musicFilter(spans)}` : ''}[a${all - 1}]`); }
   const mix = `${chains.map((_, i) => `[a${i}]`).join('')}amix=inputs=${all}:duration=longest:normalize=0,alimiter=limit=0.97[mix]`;
   return [...inputs, '-filter_complex', [...chains, mix].join(';'), '-map', '0:v', '-map', '[mix]', '-c:a', 'aac', '-b:a', '192k'];
 }
 
 async function render(file, out, audio) {
-  const { doc, clips } = readScript(file), { dur } = timeline(doc), frames = Math.round(dur * FPS);
+  const { doc, clips, voices } = readScript(file), { dur } = timeline(doc), frames = Math.round(dur * FPS);
   if (audio && !existsSync(audio)) fail(`Audio file not found: ${audio}`);
   if (spawnSync('ffmpeg', ['-version']).error) fail('ffmpeg was not found. Install it first: https://ffmpeg.org/download.html');
   const server = await serve(0, clips), started = Date.now();
@@ -132,7 +153,7 @@ async function render(file, out, audio) {
     }
     await tab.evaluate(`load(${JSON.stringify(doc)})`);
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-',
-      ...soundArgs(doc, clips, audio), '-t', String(frames / FPS),
+      ...soundArgs(doc, clips, voices, audio), '-t', String(frames / FPS),
       '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
       '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
     const done = new Promise((ok, no) => { ff.once('error', no); ff.once('close', code => (code ? no(new Error(`ffmpeg stopped with code ${code}.`)) : ok())); });

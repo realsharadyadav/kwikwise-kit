@@ -20,7 +20,13 @@ Each scene is a card. Open one to change its words, its caption line and its sec
 
 **Your work is kept in your browser** if you reload or come back later. Nothing is uploaded. If the browser has no room for a big photo or clip, the page names the file it could not keep. **Start fresh** opens an empty video and keeps the last one behind **Bring back my last video**.
 
-**Photos and sound:** a photo scene has its own **Choose photo** button. **Add sound** plays your voice or music and records it into the video; the sound is not kept after a reload. An image address works only if its site allows other pages to use it.
+**Photos and sound:** a photo scene has its own **Choose photo** button. **Add sound** plays your music, or one long voice file, and records it into the video. **Fit video to sound** then stretches the scenes so both end together; the sound is not kept after a reload. An image address works only if its site allows other pages to use it.
+
+**Your own voice:** press **Record my voice**. The page shows one scene's line in large letters; press **Record**, read it, and press **Next** for the following scene. **Again** starts a take over, and **Listen** plays it. Each scene becomes as long as your take, and added music gets quieter while you speak.
+
+- The browser asks for the microphone only when you press **Record**. It is let go when you press **Done**.
+- The captions follow your take, but the time of each word is an estimate: it comes from the length of the words and the pauses in your voice. No speech service listens to it.
+- Your takes stay in this browser and are not sent anywhere. **Download JSON** puts them inside the file. **Copy share link** leaves them out.
 
 **Your own clips:** add a **Video clip** scene and press **Choose clip**. The scene becomes as long as the clip, up to 60 seconds. Set **Start at second** to skip the beginning; when the clip ends before the scene does, its last picture stays. Its sound is off until you tick **Play the sound of the clip**. The file stays in your browser and is there again after a reload, but it is never put into the JSON or a share link: someone who opens your link sees "Add a clip" in its place. Which video files work depends on the browser; MP4 (H.264) and WebM are the safe choices.
 
@@ -46,7 +52,9 @@ npx github:realsharadyadav/kwikwise-kit render my.json
 
 The video gets the shape the script asks for. A clip or photo named in `src` is read from the folder of the script, and every frame waits for the right frame of the clip. Clips with `"sound": true` are mixed in.
 
-Add your voice or music with `--audio voice.mp3`. Caption timing is estimated from the length of the words, so set `sec` on a scene to line it up with a recording.
+A script from **Download JSON** has your recorded voice inside, and `render` puts it in the video. You can also name a sound file next to the script: `"voice": "line1.wav"` on a scene. It plays from the start of that scene and is cut where the scene ends, so set `sec` to its length.
+
+Add music, or one long voice file, with `--audio music.mp3`. It gets quieter under scenes that have a `voice`. Without a recorded take, caption timing is estimated from the length of the words alone.
 
 ## Scenes
 

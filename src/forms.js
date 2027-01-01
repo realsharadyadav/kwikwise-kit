@@ -161,7 +161,7 @@ export const pretty = ({ scenes, ...head }) => `{\n${Object.entries(head).map(([
 
 /** The file names these scripts use, or null when one cannot be read. */
 export function filesIn(...texts) {
-  try { return new Set(texts.flatMap(text => parse(text).scenes.map(s => s?.src).filter(Boolean))); } catch { return null; }
+  try { return new Set(texts.flatMap(text => parse(text).scenes.flatMap(s => [s?.src, s?.voice]).filter(Boolean))); } catch { return null; }
 }
 
 /**

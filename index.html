@@ -67,6 +67,13 @@ dialog { width:min(820px,calc(100vw - 24px)); max-height:calc(100vh - 32px); max
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:12px; padding:18px } .grid button { padding:6px 6px 10px; display:grid; gap:8px; text-align:center; align-content:start } .grid canvas { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:7px; background:#0008 } .grid[data-shape='1:1'] canvas { aspect-ratio:1 } .grid[data-shape='16:9'] { grid-template-columns:repeat(auto-fill,minmax(170px,1fr)) } .grid[data-shape='16:9'] canvas { aspect-ratio:16/9 }
 #toast { position:fixed; z-index:9; left:50%; bottom:80px; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); display:flex; gap:10px; align-items:center; background:#fff7ed; color:#140d08; border-radius:14px; padding:8px 8px 8px 18px; box-shadow:0 12px 40px #000a } #toast button { background:#140d08; color:#fff7ed; border-color:#140d08 } #toast .x { background:none; color:#140d08; border:0; padding:0; width:44px; font-size:20px }
 
+/* voice */
+.field.voice { border-top:1px solid var(--line); padding-top:14px } .field.voice > span { font-size:14px } .voice .row { flex-wrap:wrap } .voice small:first-letter { text-transform:none }
+#booth { width:min(620px,calc(100vw - 24px)) } .booth { display:grid; gap:16px; padding:18px } .booth .head { display:flex; justify-content:space-between; gap:12px; font-size:14px; color:var(--dim) }
+.booth .line { font-size:clamp(26px,5.4vw,38px); line-height:1.3; font-weight:700; color:var(--ink); max-width:none; max-height:38vh; overflow:auto; overflow-wrap:anywhere } .booth .type { display:grid; gap:6px; font-size:14px } .booth textarea { width:100%; font-size:20px; font-weight:400; line-height:1.4; background:var(--in); resize:vertical } .booth .change { justify-self:start; background:none; color:var(--dim); font-size:14px }
+.booth .meter { display:flex; align-items:center; gap:10px; min-height:20px } .booth .light { width:12px; height:12px; border-radius:50%; background:var(--line) } .booth .light.on { background:#ff4d4d } .booth .track { flex:1; height:8px; border-radius:4px; background:#2b211a; overflow:hidden } .booth .bar { display:block; height:100%; width:0; background:var(--hot) } .booth .clock { min-width:52px; text-align:right }
+.booth .say { min-height:3em; font-size:14px; color:var(--dim); line-height:1.5 } .booth .say.wrong { color:var(--bad) } .booth .keys { display:flex; flex-wrap:wrap; gap:8px } .booth .keys button { min-width:84px } .booth .keys .next { margin-left:auto } .booth small { color:var(--dim); font-size:13px }
+
 @media (max-width:900px) {
   html { scroll-padding-top:max(25vh,150px) }
   main { display:flex; flex-direction:column; padding:16px 16px 96px; gap:18px }
@@ -80,6 +87,7 @@ dialog { width:min(820px,calc(100vw - 24px)); max-height:calc(100vh - 32px); max
 @media (max-width:600px) {
   .card:not(.on) .tools { display:none } .card.on .top { display:block } .open { width:100% } .tools { padding:0 10px 6px; gap:6px } .tools button { flex:1; width:auto; border-color:var(--line); padding:7px 0 6px; gap:3px } .tools button span:last-child { display:block; font-size:12px }
   button,select,input,textarea { font-size:16px } .tools button { font-size:12px } #handle { width:100% } .looks > :last-child { width:100% } .looks .set label { padding:0 10px } .field.short > * { width:100% !important } .row { flex-wrap:wrap } .row input { flex-basis:100% } .grid { grid-template-columns:repeat(3,1fr); gap:8px; padding:12px } .grid[data-shape='16:9'] { grid-template-columns:repeat(2,1fr) } .grid button { font-size:13px; padding:5px 4px 8px }
+  .booth .keys button { flex:1 1 28% } .booth .keys .next { margin-left:0 }
 }
 </style>
 </head>
@@ -112,19 +120,29 @@ dialog { width:min(820px,calc(100vw - 24px)); max-height:calc(100vh - 32px); max
     </div>
     <div role="tabpanel" id="view-json" aria-labelledby="tab-json" hidden><textarea id="json" spellcheck="false" aria-label="Video script (JSON)"></textarea></div>
     <button id="addscene">+ Add scene</button>
-    <div class="bar"><button id="photo">Add photo</button><button id="clip">Add clip</button><button id="sound">Add sound</button><button id="share">Copy share link</button><button id="save">Download JSON</button></div>
+    <div class="bar"><button id="photo">Add photo</button><button id="clip">Add clip</button><button id="speak">Record my voice</button><button id="sound">Add sound</button><button id="fit" hidden>Fit video to sound</button><button id="share">Copy share link</button><button id="save">Download JSON</button></div>
     <input type="file" id="file" accept="image/*" hidden><input type="file" id="video" accept="video/*" hidden><input type="file" id="audio" accept="audio/*" hidden>
   </section>
 </main>
 <div id="toast" role="status" hidden><span></span><button class="act"></button><button class="x" aria-label="Close this message">×</button></div>
 <dialog id="picker" aria-labelledby="pickh"><div class="dhead"><h2 id="pickh">Add a scene</h2><button class="close">Close</button></div><div class="grid"></div></dialog>
+<dialog id="booth" aria-labelledby="boothh"><div class="dhead"><h2 id="boothh">Record your voice</h2><button class="done">Done</button></div>
+  <div class="booth"><div class="head"><span class="where"></span><span class="count"></span></div>
+    <p class="line"></p><label class="type">What you say in this scene. It becomes the caption. You can leave it empty.<textarea rows="2"></textarea></label><button class="change">Change the line</button>
+    <div class="meter" aria-hidden="true"><i class="light"></i><span class="track"><i class="bar"></i></span><time class="clock"></time></div>
+    <div class="say" role="status"></div>
+    <div class="keys"><button class="prev">Back</button><button class="rec main">Record</button><button class="listen">Listen</button><button class="again">Again</button><button class="remove">Remove</button><button class="next">Next</button></div>
+    <small>Your voice stays in this browser. Nothing is sent anywhere.</small></div></dialog>
 <script type="module">
 import { LOOKS } from './src/motion.js';
 import { createPlayer, loadPhotos } from './src/player.js';
-import { SIZES, problems, sizeOf, timeline } from './src/script.js';
+import { MAX_SECONDS, SIZES, problems, sizeOf, timeline } from './src/script.js';
 import { clipBox, clipSeconds, follow, loadClips, openClip, seekTo, startProblem } from './src/clips.js';
 import { createCards, createPicker, restOf } from './src/editor.js';
 import { FRESH, addScene, createStore, filesIn, moveScene, nameOf, parse, pretty, put, readyScene } from './src/forms.js';
+import { createRecorder } from './src/recorder.js';
+import { fitLengths, musicLevel, voiceSpans } from './src/speech.js';
+import { createVoices, decode as decodeSound } from './src/voice.js';
 const $ = id => document.getElementById(id), canvas = document.querySelector('.stage canvas'), json = $('json');
 let latest = 0, player, t = 0, playing = true, last = 0, recorder = null, busy = false;
 let stopAt = null;                         // the preview rests here after showing the scene that is open
@@ -136,7 +154,7 @@ const setPlaying = on => { syncSound(on, true); playing = on; $('play').textCont
 let doc = null, broken = '';
 function readBox() {
   try {
-    doc = parse(json.value); broken = '';
+    doc = parse(json.value); broken = ''; unpackVoices();
     if (!doc || typeof doc !== 'object' || !Array.isArray(doc.scenes)) { doc = null; broken = 'The script must be a JSON object with a "scenes" list.'; }
   } catch (e) { doc = null; broken = e.message; }
 }
@@ -148,18 +166,20 @@ try { storage = window.localStorage; } catch { /* blocked: everything works, not
 const store = createStore(storage), stored = store.load(), uploads = stored.photos;       // uploads: name → data URL
 let before = stored.before, edited = false, shared = false, saving;
 const clips = new Map(), box = clipBox(), boxed = new Map();      // clips: name → { file, url }; boxed: name → is it kept in this browser? (undefined while saving)
-/** Keep the clip files that the open video and the last one use, and let go of the others. */
+const takes = new Map();                   // voice recordings: name → { file, sound }, sound is a promise of its AudioBuffer, or of null
+const addTake = (name, file) => takes.set(name, { file, sound: decodeSound(file).catch(() => null) });
+/** Keep the clip and voice files that the open video and the last one use, and let go of the others. */
 function keepClips() {
   const used = filesIn(json.value, ...(before ? [before.text] : []));
   if (!used) return;                                                // broken text: cannot tell, so keep all
   for (const name of boxed.keys()) if (!used.has(name)) { boxed.delete(name); box.drop(name); }
-  for (const [name, { file }] of clips) if (used.has(name) && !boxed.has(name)) { boxed.set(name, undefined); box.put(name, file).then(ok => { if (boxed.has(name)) boxed.set(name, ok); keep(); }); }
+  for (const [name, { file }] of [...clips, ...takes]) if (used.has(name) && !boxed.has(name)) { boxed.set(name, undefined); box.put(name, file).then(ok => { if (boxed.has(name)) boxed.set(name, ok); keep(); }); }
 }
 function keep() {
   clearTimeout(saving); saving = null; keepClips();
   const { saved, lost } = store.save({ now: { text: json.value, edited }, before }, uploads);
   for (const [name, ok] of boxed) if (ok === false) lost.push(name);
-  $('kept').textContent = !saved ? 'Not saved: this browser has no room. Download the JSON to keep it.' : lost.length ? `Words saved. No room here to save ${lost.join(', ')}.` : [...boxed.values()].includes(undefined) ? 'Saving the clip…' : 'Saved in this browser';
+  $('kept').textContent = !saved ? 'Not saved: this browser has no room. Download the JSON to keep it.' : lost.length ? `Words saved. No room here to save ${lost.join(', ')}.` : [...boxed.values()].includes(undefined) ? 'Saving…' : 'Saved in this browser';
 }
 /** The person changed something: save it soon. */
 function touch() {
@@ -192,18 +212,19 @@ async function update() {
   if (!doc) { say(broken, true); return; }
   if (!doc.scenes.length) { player = null; canvas.getContext('2d').reset(); say('No scenes yet. Press + Add scene.'); return; }
   try {
-    const script = structuredClone(doc), [photos, videos] = await Promise.all([loadPhotos(script, photoUrl), loadClips(script, clipUrl)]);
+    const script = structuredClone(doc), [photos, videos, spoken] = await Promise.all([loadPhotos(script, photoUrl), loadClips(script, clipUrl), loadTakes(script)]);
     if (mine !== latest) return;              // a newer edit is already on its way
     const next = createPlayer(canvas, script, { photos, clips: videos });
-    drawShape(script); player = next;
-    if (!playing && cards.open >= 0) { t = restAt(cards.open); } else if (stopAt !== null && cards.open >= 0) stopAt = restAt(cards.open);
+    drawShape(script); player = next; sounds = spoken; spans = voiceSpans(next.scenes);
+    if (!playing && cards.open >= 0) { t = restAt(cards.open); } else if (stopAt !== null && cards.open >= 0) stopAt = endAt(cards.open);
     t = Math.min(t, player.dur - 0.01);
     player.draw(t); cards.recheck(); lacking = '';
     for (const s of player.scenes) if (s.type === 'photo' && player.missing.includes(s.src) && !/^(https?|data):/i.test(s.src)) gone.add(s.src);
-    const at = player.scenes.findIndex((s, i) => (s.type === 'photo' && !photos.has(s.src)) || (s.type === 'clip' && !videos.has(i))), late = startProblem(script, videos);
+    const at = player.scenes.findIndex((s, i) => (s.type === 'photo' && !photos.has(s.src)) || (s.type === 'clip' && !videos.has(i))), late = startProblem(script, videos), mute = player.scenes.findIndex(s => s.voice && !spoken.has(s.voice));
     if (at >= 0) {
       const what = player.scenes[at].type; lacking = `Scene ${at + 1} needs a ${what}. Open it and press Choose ${what}.`; say(lacking);
     } else if (late) { lacking = late; say(late, true);
+    } else if (mute >= 0) { lacking = `Scene ${mute + 1} has a voice that is not in this browser. Open it and press Record again, or Remove voice.`; say(lacking, true);
     } else say(`${player.scenes.length} scenes, ${player.dur.toFixed(1)} s`);
   } catch (e) { if (mine === latest) say(e.message, true); }
 }
@@ -215,6 +236,8 @@ function drawShape(d) {
   canvas.style.aspectRatio = `${w}/${h}`; main.classList.toggle('wide', w > h); main.classList.toggle('square', w === h);
 }
 const restAt = i => { const s = player?.scenes[i]; return s ? s.t0 + restOf(s) : t; };
+/** Where the preview stops when it plays one scene: at its rest, or after its voice. */
+const endAt = i => { const s = player?.scenes[i]; return s?.voice ? s.t0 + Math.min(s.len - 0.01, Math.max(restOf(s), s.speech?.at(-1)?.[1] ?? 0)) : restAt(i); };
 function soon() { clearTimeout(typing); typing = setTimeout(update, 120); }
 /** Put a whole script on the page and play it from the start. */
 function show(text) { json.value = text; readBox(); drawView(); t = 0; stopAt = null; setPlaying(true); return update(); }
@@ -245,12 +268,14 @@ const cards = createCards($('cards'), {
   doc: () => doc, edited: changed, move: (i, by) => moveScene(doc, i, by), auto: i => { const s = player?.scenes[i]; return s && doc?.scenes[i]?.sec === undefined ? s.len : 0; },
   async moved(i) { json.value = pretty(doc); touch(); await update(); if (i >= 0) visit(i); else if (player && !playing) { t = restAt(player.scenes.findLastIndex(s => s.t0 <= t)); player.draw(t); } },
   picked: visit, removed(scene, at) { deleted.push({ scene, at }); offerUndo(true); }, choose(i, kind) { fileFor = i; $(kind === 'clip' ? 'video' : 'file').click(); },
+  voice: i => { const name = doc?.scenes[i]?.voice; return !name ? '' : takes.has(name) ? 'here' : 'missing'; },
+  speak(i, what) { if (what === 'record') openBooth(i); else if (what === 'play') visit(i); else removeTake(doc.scenes[i]); },
 });
 /** Play one scene, then rest on its finished picture. */
 function visit(i) {
   const s = player?.scenes[i];
   if (!s || recorder) return;
-  t = s.t0; stopAt = restAt(i); setPlaying(true);
+  t = s.t0; stopAt = endAt(i); setPlaying(true);
 }
 
 // Undo for deleted scenes, and other one-button messages
@@ -285,13 +310,14 @@ const openPicker = createPicker($('picker'), { doc: () => doc, photoUrl, add: ty
 let sound = null, mix = null;
 /** One place where sounds meet: the speakers and the recording both listen to it. */
 function mixer() {
-  if (!mix) { const ac = new AudioContext(); mix = { ac, out: ac.createMediaStreamDestination(), plugged: new WeakSet() }; }
+  if (!mix) { const ac = new AudioContext(); mix = { ac, out: ac.createMediaStreamDestination(), plugged: new WeakSet(), voice: ac.createGain(), music: ac.createGain() }; for (const g of [mix.voice, mix.music]) { g.connect(ac.destination); g.connect(mix.out); } }
   return mix;
 }
-function plug(el) {
+function plug(el, through) {
   const { ac, out, plugged } = mixer();
   if (plugged.has(el)) return;
-  const from = ac.createMediaElementSource(el); from.connect(ac.destination); from.connect(out); plugged.add(el);
+  const from = ac.createMediaElementSource(el); plugged.add(el);
+  if (through) from.connect(through); else { from.connect(ac.destination); from.connect(out); }
 }
 function syncSound(on, seek = false) {
   if (!sound) return;
@@ -303,16 +329,80 @@ function syncSound(on, seek = false) {
 async function addSound(file) {
   const el = new Audio(URL.createObjectURL(file));
   await new Promise((ok, no) => { el.onloadedmetadata = ok; el.onerror = () => no(new Error('This browser cannot play that sound. Try an MP3.')); });
-  plug(el); mixer().ac.resume();
+  plug(el, mixer().music); mixer().ac.resume();
   sound = { el };
-  $('sound').textContent = 'Remove sound';
+  $('sound').textContent = 'Remove sound'; $('fit').hidden = false;
   t = 0; setPlaying(true);
   const length = Number.isFinite(el.duration) ? el.duration : 0;
-  say(`Sound added (${length.toFixed(1)} s). ${player && length > player.dur + 0.5 ? `The video is ${player.dur.toFixed(1)} s, so the end is cut.` : 'It will be in the recording.'}`);
+  say(`Sound added (${length.toFixed(1)} s). ${player && length > player.dur + 0.5 ? `The video is ${player.dur.toFixed(1)} s, so the end is cut. Fit video to sound makes them equal.` : 'It will be in the recording.'}`);
 }
 function removeSound() {
   sound.el.pause(); URL.revokeObjectURL(sound.el.src); sound = null;
-  $('sound').textContent = 'Add sound'; say('Sound removed.');
+  $('sound').textContent = 'Add sound'; $('fit').hidden = true; say('Sound removed.');
+}
+
+// Your voice: a take per scene. The script names it in "voice"; "speech" and "sec" hold its timing, so the captions need no sound file.
+let sounds = new Map(), spans = [];        // of the video on screen: name → AudioBuffer, and when a voice is heard
+const voices = createVoices(mixer), firstSec = new WeakMap();       // firstSec: scene → the "sec" it had before its take
+async function loadTakes(d) {
+  const out = new Map();
+  await Promise.all([...new Set(d.scenes.map(s => s?.voice))].map(async name => { const buffer = await takes.get(name)?.sound; if (buffer) out.set(name, buffer); }));
+  return out;
+}
+const takeName = i => { let name; do name = `voice-${i + 1}-${Math.random().toString(36).slice(2, 6)}.wav`; while (takes.has(name)); return name; };
+/** A downloaded script holds its voices inside. Take them out, so the text stays readable. */
+function unpackVoices() {
+  let found = false;
+  doc?.scenes?.forEach?.((s, i) => {
+    const m = typeof s?.voice === 'string' && s.voice.match(/^data:(audio\/[\w.+-]+)[^,]*;base64,(.*)$/s);
+    if (!m) return;
+    try { const name = takeName(i), file = new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] }); addTake(name, file); s.voice = name; found = true; } catch { /* broken data: the scene says its voice is missing */ }
+  });
+  if (found) json.value = pretty(doc);
+}
+function saveTake(s, { file, speech, sec }) {
+  const i = doc.scenes.indexOf(s);
+  if (i < 0) return;
+  if (!s.voice) firstSec.set(s, s.sec);
+  const name = takeName(i); addTake(name, file);
+  Object.assign(s, { voice: name, speech, sec }); changed();
+}
+function removeTake(s) {
+  delete s.voice; delete s.speech;
+  const clip = s.type === 'clip' && player?.clips.get(doc.scenes.indexOf(s));
+  put(s, 'sec', firstSec.has(s) ? firstSec.get(s) : clip ? clipSeconds(clip.duration, s.start || 0) : undefined); firstSec.delete(s); changed();
+}
+let heardOut = null;                       // ends the wait of Listen
+const booth = createRecorder($('booth'), {
+  scenes: () => doc.scenes, context: () => { const { ac } = mixer(); ac.resume(); return ac; }, edited: changed, save: saveTake, remove: removeTake, has: s => takes.has(s?.voice),
+  async play(s) {
+    const buffer = await takes.get(s.voice)?.sound, { ac } = mixer();
+    if (!buffer) return;
+    await ac.resume();
+    const from = ac.currentTime; voices.sync(buffer, 0);
+    await new Promise(ok => { const timer = setTimeout(ok, (buffer.duration - (ac.currentTime - from)) * 1000); heardOut = () => { clearTimeout(timer); ok(); }; });
+    heardOut = null;
+  },
+  hush() { voices.stop(); heardOut?.(); },
+  at(i) { if (player?.scenes[i] && !playing) { t = restAt(i); player.draw(t); } },
+  async closed(i) { drawView(); await update(); if (view === 'scenes') cards.focus(i); },
+});
+function openBooth(i) {
+  try { needDoc(); if (!doc.scenes.length) throw new Error('Add a scene first.'); } catch (e) { say(e.message, true); return; }
+  stopAt = null; setPlaying(false); booth.open(Math.min(Math.max(i, 0), doc.scenes.length - 1));
+}
+/** Make the scenes together as long as the sound. Scenes with a take keep their length. */
+function fitToSound() {
+  needDoc();
+  const wrong = problems(doc).filter(x => !x.startsWith('The video is longer')), total = Math.floor(sound.el.duration * 100) / 100;
+  if (wrong.length) throw new Error(wrong.join('\n'));
+  if (!Number.isFinite(total)) throw new Error('The length of this sound is not known. Save it as MP3 and add it again.');
+  if (total > MAX_SECONDS) throw new Error(`The sound is ${total.toFixed(1)} s. A video lasts ${MAX_SECONDS} s at most, so cut the sound first.`);
+  const { scenes } = timeline(doc), fixed = scenes.map(s => Boolean(s.voice)), lengths = fitLengths(scenes.map(s => s.len), total, fixed), was = json.value;
+  if (!lengths) throw new Error(`${scenes.length} ${scenes.length === 1 ? 'scene' : 'scenes'} cannot last ${total.toFixed(1)} s: a scene lasts 0.5 to 60 s${fixed.includes(true) ? ', and scenes with your voice keep their length' : ''}. Add or remove a scene.`);
+  doc.scenes.forEach((s, i) => { if (!fixed[i]) s.sec = lengths[i]; });
+  changed(); drawView(); t = 0; stopAt = null; setPlaying(true);
+  toast(`The video now lasts as long as the sound: ${total.toFixed(1)} s.`, 'Undo', () => { hideToast(); json.value = was; readBox(); drawView(); changed(); });
 }
 
 let fileFor = -1;                          // the scene whose "Choose photo" or "Choose clip" was pressed
@@ -352,9 +442,14 @@ function loop(now) {
   const step = Math.min(0.1, (now - last) / 1000); last = now;
   if (player && playing) {
     t += step;
-    if (stopAt !== null && t >= stopAt) { t = stopAt; stopAt = null; setPlaying(false); }
+    if (stopAt !== null && t >= stopAt) { t = Math.min(stopAt, restAt(player.scenes.findLastIndex(s => s.t0 <= stopAt))); stopAt = null; setPlaying(false); }
     else if (t >= player.dur) { if (recorder) { t = player.dur - 0.001; recorder.stop(); setPlaying(false); } else { t = 0; syncSound(true, true); } }
     player.draw(t); syncSound(playing);
+  }
+  if (player && !$('booth').open) {
+    const s = playing && sounds.size ? player.scenes.findLast(x => x.t0 <= t) : null, buffer = s && t < s.t0 + s.len && sounds.get(s.voice);
+    if (buffer && navigator.userActivation?.hasBeenActive !== false) { if (mixer().ac.state === 'suspended') mix.ac.resume(); voices.sync(buffer, t - s.t0); } else voices.stop();
+    if (sound) mix.music.gain.setTargetAtTime(musicLevel(spans, t), mix.ac.currentTime, 0.015);
   }
   if (player) follow(player, t, playing, () => { if (!playing) player?.draw(t); });
   if (player) { $('seek').value = t / player.dur; $('time').textContent = `${t.toFixed(1)} s`; cards.mark(player.scenes.findLastIndex(s => s.t0 <= t)); }
@@ -370,7 +465,9 @@ function download(blob, name) {
 }
 const encode = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 const decode = s => new TextDecoder().decode(Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0)));
-const withUploads = d => ({ ...d, scenes: d.scenes.map(s => (uploads.has(s?.src) ? { ...s, src: uploads.get(s.src) } : s)) });
+const dataUrl = file => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('A voice could not be read.')); r.readAsDataURL(file); });
+/** The script with its photos and voices inside. */
+const packed = async d => ({ ...d, scenes: await Promise.all(d.scenes.map(async s => ({ ...s, ...(uploads.has(s?.src) && { src: uploads.get(s.src) }), ...(takes.has(s?.voice) && { voice: await dataUrl(takes.get(s.voice).file) }) }))) });
 
 async function example(name) {
   const r = await fetch(samples(`${name}.json`));
@@ -408,6 +505,8 @@ $('addscene').onclick = () => { try { needDoc(); openPicker(); } catch (e) { say
 $('play').onclick = canvas.onclick = () => { if (!recorder) { stopAt = null; setPlaying(!playing); } };
 $('seek').oninput = e => { if (!player || recorder) return; stopAt = null; setPlaying(false); t = e.target.value * player.dur; player.draw(t); };
 $('bigger').onclick = () => { const on = document.querySelector('.stage').classList.toggle('big'); $('bigger').textContent = on ? 'Smaller' : 'Bigger'; $('bigger').setAttribute('aria-pressed', String(on)); };
+$('speak').onclick = () => openBooth(cards.open);
+$('fit').onclick = () => { try { fitToSound(); } catch (e) { say(e.message, true); } };
 $('sound').onclick = () => (sound ? removeSound() : $('audio').click());
 $('audio').onchange = async e => {
   const [file] = e.target.files; e.target.value = '';
@@ -424,17 +523,19 @@ $('video').onchange = async e => {
   if (file) await addClip(file, fileFor).catch(err => say(err.message, true));
 };
 const clipNames = () => { try { return [...new Set(parse(json.value).scenes.filter(s => s?.type === 'clip' && clips.has(s.src)).map(s => s.src))]; } catch { return []; } };
-$('save').onclick = () => {
-  let text = json.value;
-  try { const d = parse(text); if (d.scenes.some(s => uploads.has(s?.src))) text = pretty(withUploads(d)); } catch { /* save it as typed */ }
+$('save').onclick = async () => {
+  let text = json.value, voiced = false;
+  try { const d = parse(text); voiced = d.scenes.some(s => takes.has(s?.voice)); if (voiced || d.scenes.some(s => uploads.has(s?.src))) text = pretty(await packed(d)); } catch { voiced = false; /* save it as typed */ }
   download(new Blob([text], { type: 'application/json' }), 'short.json');
   const names = clipNames();
-  if (names.length) say(`Saved. The JSON does not hold your clip. Keep ${names.join(', ')} next to it, and choose it again if you open the JSON here.`);
+  if (voiced && !names.length) say('Saved. Your voice is inside this file, so send it only to people who may hear it.');
+  if (names.length) say(`Saved. ${voiced ? 'Your voice is inside this file. ' : ''}The JSON does not hold your clip. Keep ${names.join(', ')} next to it, and choose it again if you open the JSON here.`);
 };
 $('share').onclick = () => {
   try {
     if (needDoc().scenes.some(s => uploads.has(s?.src) || String(s?.src).startsWith('data:'))) { say('Your photos stay on this device, so a link cannot carry them. Use Download JSON instead.', true); return; }
-    copy(`${location.origin}${location.pathname}#s=${encode(JSON.stringify(doc))}`, clipNames().length ? 'Link copied. Your clip is not in it: it stays on this device, so others see “Add a clip” there.' : 'Link copied. The whole script is inside it.'); } catch (e) { say(e.message, true); }
+    const voiced = doc.scenes.some(s => s?.voice), bare = { ...doc, scenes: doc.scenes.map(s => { if (!s?.voice) return s; const { voice, ...rest } = s; return rest; }) };
+    copy(`${location.origin}${location.pathname}#s=${encode(JSON.stringify(bare))}`, (clipNames().length ? 'Link copied. Your clip is not in it: it stays on this device, so others see “Add a clip” there.' : voiced ? 'Link copied.' : 'Link copied. The whole script is inside it.') + (voiced ? ' Your voice is not in the link: others see the video without it.' : '')); } catch (e) { say(e.message, true); }
 };
 $('prompt').onclick = async () => {
   const topic = $('topic').value.trim();
@@ -454,7 +555,7 @@ $('record').onclick = async () => {
   const chunks = [], lock = on => { $('editor').inert = on; $('toast').inert = on; for (const x of ['record', 'play', 'seek']) $(x).disabled = on; };
   const stream = canvas.captureStream(30);
   const loud = player.scenes.flatMap((s, i) => (s.type === 'clip' && s.sound && player.clips.has(i) ? [player.clips.get(i)] : []));
-  if (sound || loud.length) { const { ac, out } = mixer(); loud.forEach(plug); ac.resume(); stream.addTrack(out.stream.getAudioTracks()[0].clone()); }
+  if (sound || loud.length || sounds.size) { const { ac, out } = mixer(); loud.forEach(plug); ac.resume(); stream.addTrack(out.stream.getAudioTracks()[0].clone()); }
   recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12_000_000 });
   recorder.ondataavailable = e => chunks.push(e.data);
   recorder.onstop = () => {
@@ -464,6 +565,7 @@ $('record').onclick = async () => {
   lock(true); stopAt = null;
   t = 0; setPlaying(false);
   await Promise.all(player.scenes.map((s, i) => (player.clips.has(i) ? seekTo(player.clips.get(i), s.start || 0).catch(() => {}) : null)));      // every clip stands at its first frame
+  if (mix) await mix.ac.resume();
   setPlaying(true); player.draw(0); recorder.start(); say('Recording in real time. Keep this tab in front.');
 };
 
@@ -473,7 +575,7 @@ addEventListener('hashchange', () => { if (link()) location.reload(); });
 $('back').hidden = !before;
 async function start() {
   let bad = '';
-  for (const [name, file] of await box.all()) { clips.set(name, { file, url: URL.createObjectURL(file) }); boxed.set(name, true); }
+  for (const [name, file] of await box.all()) { if (file.type.startsWith('audio/')) addTake(name, file); else clips.set(name, { file, url: URL.createObjectURL(file) }); boxed.set(name, true); }
   if (link()) {
     try {
       const d = JSON.parse(decode(link()[1]));
