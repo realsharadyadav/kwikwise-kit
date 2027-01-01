@@ -18,10 +18,10 @@ function misfits() {
   }
   const layer = e => e.closest('.stage,#addscene,#toast,.dhead');                 // these stay in place while the rest scrolls under them
   taps.forEach((a, i) => { const p = a.getBoundingClientRect(); for (const b of taps.slice(i + 1)) { const q = b.getBoundingClientRect(); if (layer(a) === layer(b) && Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1) out.push(`${name(a)} lies on ${name(b)}`); } });
-  const stage = document.querySelector('.stage'); if (stage.offsetHeight > innerHeight) out.push(`the preview is taller than the screen: ${stage.offsetHeight}`);
+  const stage = document.querySelector('.stage'); if (getComputedStyle(stage).position === 'sticky' && stage.offsetHeight > innerHeight) out.push(`the preview is taller than the screen: ${stage.offsetHeight}`);
   return [...new Set(out)];
 }
-const SIZES = [[320, 640], [375, 812], [768, 1024], [1024, 768], [1440, 900], [1920, 1080], [568, 320], [667, 375], [932, 430]];
+const SIZES = [[320, 640], [375, 812], [768, 1024], [1024, 768], [1440, 900], [1920, 1080], [568, 320], [568, 250], [667, 375], [932, 430]];
 const LONG = { scenes: [{ type: 'title', text: 'Words that go on for a while, so that the card has to shorten them' }, { type: 'table', title: 'Side by side', columns: ['What', 'This', 'That'], rows: [['Price', 'Low', 'High'], ['Speed', 'Fast', 'Slow']], column: 2 }, { type: 'end', text: 'Bye' }] };
 
 export default async function access(kit, { ok, note }) {

@@ -23,7 +23,8 @@ h1 { font-weight:700; font-size:clamp(30px,4.4vw,50px); line-height:1.08; letter
 p { color:var(--dim); margin:0; max-width:60ch }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 button,select,input,textarea { font:600 15px/1.2 "Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:11px 14px; min-height:44px; max-width:100% }
-input,select,textarea { border-color:var(--edge) } ::placeholder { color:var(--dim); opacity:1 }
+input,select,textarea { border-color:var(--edge) }
+select { appearance:none; -webkit-appearance:none; padding-right:36px; text-overflow:ellipsis; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23858580' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; background-size:12px 8px }   /* Safari's own is half as high as a finger needs */ ::placeholder { color:var(--dim); opacity:1 }
 button { cursor:pointer } button:disabled { opacity:.4; cursor:default } @media (hover:hover) { button:hover:not(:disabled) { border-color:var(--edge) } }
 button.main { background:var(--hot); border-color:var(--hot); color:var(--on-hot) }
 :focus-visible { outline:2px solid var(--hot); outline-offset:2px }
@@ -59,7 +60,7 @@ html.picking :is(.stage,#editor,.ifedit), html:not(.picking) :is(#gallery,.ifpic
 @media (hover:hover) { .tools button:hover:not(:disabled) { color:var(--ink) } }
 .body { display:grid; gap:16px; padding:6px 16px 18px }
 .field { display:grid; gap:5px; min-width:0; justify-items:start } .field label { font-size:14px } .field > input:not([type=checkbox]),.field textarea,.field .row { width:100% } .field.short > input,.field.short > select { width:auto; min-width:190px }
-.field input,.field select,.field textarea { background:var(--in); font-weight:400 } .field textarea { resize:vertical; line-height:1.4 } .field .mono { font-family:var(--mono); font-size:13px; white-space:pre }
+.field input,.field select,.field textarea { background-color:var(--in); font-weight:400 } .field textarea { resize:vertical; line-height:1.4 } .field .mono { font-family:var(--mono); font-size:13px; white-space:pre }
 .field small { color:var(--dim); font-size:13px; line-height:1.4 } .field small.wrong { color:var(--bad) } .wrong:empty { display:none } .field [aria-invalid] { border-color:var(--bad) }
 .field.yes { grid-template-columns:auto 1fr; align-items:center; gap:0 10px } .field.yes label { width:100%; min-height:44px; display:flex; align-items:center; cursor:pointer } .field.yes small { grid-column:2 } input[type=checkbox] { width:22px; height:22px; min-height:0; margin:0; accent-color:var(--hot) }
 .row { display:flex; gap:8px } .row input { flex:1; min-width:0 } .row button { flex:none }
@@ -121,6 +122,8 @@ dialog { width:min(820px,calc(100vw - 24px)); max-width:none; max-height:calc(10
   .stage canvas { width:calc((100vh - 210px) * .5625); min-width:80px; border-radius:10px } main.square .stage canvas { width:min(100%,calc(100vh - 210px)) } #status { max-height:44px } #play { width:64px } .play { gap:8px }
   #addscene { bottom:5px; min-height:44px; box-shadow:0 0 0 8px var(--bg) } #toast { bottom:64px } .booth { gap:10px; padding:12px 18px } .booth .say { min-height:1.5em } .booth .line { font-size:24px } .dhead { padding-block:6px }
 }
+/* too low even for that: the preview scrolls away with the page */
+@media (min-width:560px) and (max-height:310px) { .stage { position:static } html { scroll-padding-top:8px } }
 @media (max-width:600px) {
   .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px } .tiles button { padding:6px 6px 12px } .tiles span { font-size:15px }
   .grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:12px } .grid[data-shape='16:9'] { grid-template-columns:repeat(2,minmax(0,1fr)) } .grid button { font-size:13px; padding:5px 4px 8px }
