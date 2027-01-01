@@ -1,8 +1,8 @@
 <div align="center">
 
-# Write JSON. Get a Short.
+# Pick scenes. Get a Short.
 
-**A motion engine for vertical video, made to be written by AI. Zero npm dependencies.**
+**Make a vertical video in your browser. No JSON to write, and JSON when you want it. Zero npm dependencies.**
 
 <img src="docs/demo.gif" width="300" alt="A vertical video made by kwikwise-kit: a title bursts out of particles, a counter rolls, code lights up and a card turns in 3D">
 
@@ -10,19 +10,29 @@
 
 </div>
 
-The video above is [this JSON file](examples/launch.json). One of its scenes:
+## Make one in a minute
+
+1. Open the [playground](https://realsharadyadav.github.io/kwikwise-kit/) and press **Start fresh**, or start from an example.
+2. Press **+ Add scene**, tap a picture, and type your words. The preview changes as you type.
+3. Press **Record video**. The file lands in your downloads.
+
+Each scene is a card. Open one to change its words, its caption line and its seconds, or to move, copy or delete it. A deleted scene comes back with **Undo**. Look, colour and the name on top are above the cards.
+
+**Your work is kept in your browser** if you reload or come back later. Nothing is uploaded. If the browser has no room for a big photo, the page names the photo it could not keep. **Start fresh** opens an empty video and keeps the last one behind **Bring back my last video**.
+
+**Photos and sound:** a photo scene has its own **Choose photo** button. **Add sound** plays your voice or music and records it into the video; the sound is not kept after a reload. An image address works only if its site allows other pages to use it.
+
+**With AI:** open **Let an AI write it**, type a topic, and paste the prompt into any AI chat. Paste the reply in the **JSON** tab, then edit it as cards.
+
+## It is all JSON underneath
+
+The **JSON** tab shows the same video as text. Change either one and the other follows. The video above is [this JSON file](examples/launch.json). One of its scenes:
 
 ```json
 { "type": "title", "text": "This video is a JSON file", "say": "This whole video is one JSON file.", "shatter": true }
 ```
 
 `say` is the spoken line. It becomes the word-by-word captions and sets how long the scene lasts. The camera, the motion and the cuts come from the engine.
-
-## Make one in a minute
-
-1. Open the [playground](https://realsharadyadav.github.io/kwikwise-kit/), type a topic and press **Copy AI prompt**.
-2. Paste it into any AI chat, then paste the reply back into the playground.
-3. Press **Record video**.
 
 ## Render an MP4
 
@@ -57,9 +67,7 @@ Add your voice or music with `--audio voice.mp3`. Caption timing is estimated fr
 
 Every field is listed in [PROMPT.md](PROMPT.md), the same text the AI gets. There are three looks: `dark`, `cream` and `light`, which gives every scene its own pastel. Any of them takes an `accent` colour.
 
-**No JSON needed to start:** in the playground, "Add scene" puts in a ready scene you can edit, and "Add sound" plays your voice or music and records it into the video.
-
-**Photos:** press "Add photo" in the playground, or put the file next to your script and name it in `src`. Photos you add in the playground stay in your browser. An image URL works only if its site allows other pages to use it.
+**Photos in a script:** put the file next to your script and name it in `src`.
 
 ## Why it works well with AI
 
@@ -74,7 +82,7 @@ git clone https://github.com/realsharadyadav/kwikwise-kit && cd kwikwise-kit
 npm run dev
 ```
 
-`npm test` checks the format, the examples and the prompt. To add a scene type, describe its fields in `src/script.js`, draw it in `src/player.js` and add its line to `PROMPT.md`.
+`npm test` checks the format, the examples, the prompt and the editing rules. To add a scene type, describe its fields in `src/script.js`, draw it in `src/player.js` and add its line to `PROMPT.md`. The playground builds its form from those fields; give it a plain name and a ready scene in `src/forms.js`. So far this has been tested only in Chrome on a Mac.
 
 ## Who made this
 

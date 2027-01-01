@@ -2,35 +2,45 @@
 
 export const W = 1080, H = 1920, FPS = 30, MAX_SECONDS = 180;
 
-const isText = v => typeof v === 'string' && v.trim() !== '';
-const isNum = v => typeof v === 'number' && Number.isFinite(v);
-const listOf = (check, min, max) => v => Array.isArray(v) && v.length >= min && v.length <= max && v.every(check);
+// Every check also says what kind of value it wants, so the playground can build a form from SCENES.
+const is = (kind, check, more) => Object.assign(check, { kind, ...more });
+const isText = is('text', v => typeof v === 'string' && v.trim() !== '');
+const isNum = is('number', v => typeof v === 'number' && Number.isFinite(v));
+const isLine = is('text', v => typeof v === 'string');                      // may be empty
+const isBool = is('yesno', v => typeof v === 'boolean');
+const oneOf = (...options) => is('choice', v => options.includes(v), { options });
+const listOf = (item, min, max, kind = 'list') => is(kind, v => Array.isArray(v) && v.length >= min && v.length <= max && v.every(x => item(x)), { item, min, max });
+const isPhoto = is('photo', v => isText(v));
+const isFigure = is('figure', v => isText(v) || isNum(v));                  // 1200 or "1,200+"
+const isCode = is('lines', v => isText(v) || listOf(isLine, 1, 200)(v));
+const isPick = list => is('pick', v => Number.isInteger(v) && v >= 1, { list });   // the number of an entry in another field
 
-const row = v => isText(v) || (v && isText(v.label));
-const message = v => v && ['me', 'them'].includes(v.from) && isText(v.text);
-const side = v => v && isText(v.name) && (v.points === undefined || listOf(isText, 1, 4)(v.points));
-const bar = v => v && isText(v.name) && isNum(v.value) && v.value >= 0;
+const TEXT = [isText, 'text', true], TEXT_ = [isText, 'text'];
+const row = is('group', v => isText(v) || (v && isText(v.label)), { fields: { label: TEXT, sub: TEXT_, toggle: [isBool, 'true or false'] }, short: 'label' });
+const message = is('group', v => v && ['me', 'them'].includes(v.from) && isText(v.text), { fields: { from: [oneOf('me', 'them'), '"me" or "them"', true], text: TEXT } });
+const side = is('group', v => v && isText(v.name) && (v.points === undefined || listOf(isText, 1, 4)(v.points)), { fields: { name: TEXT, points: [listOf(isText, 1, 4), 'a list of 1-4 short texts'] } });
+const bar = is('group', v => v && isText(v.name) && isNum(v.value) && v.value >= 0, { fields: { name: TEXT, value: [is('number', v => isNum(v) && v >= 0), 'a number, 0 or more', true] } });
 
 /** Scene types: field → [check, what it should be, required]. */
 export const SCENES = {
-  title: { text: [isText, 'text', true], sub: [isText, 'text'], shatter: [v => typeof v === 'boolean', 'true or false'] },
-  number: { value: [v => isText(v) || isNum(v), 'a number or text like "1,200+"', true], label: [isText, 'text', true], kicker: [isText, 'text'] },
-  card: { title: [isText, 'text', true], sub: [isText, 'text'], tags: [listOf(isText, 1, 4), 'a list of 1-4 texts'] },
-  bars: { title: [isText, 'text', true], items: [listOf(bar, 2, 5), 'a list of 2-5 {name, value}', true], unit: [v => typeof v === 'string', 'text'], source: [isText, 'text'] },
-  chart: { data: [listOf(isNum, 2, 400), 'a list of at least 2 numbers', true], label: [isText, 'text', true], source: [isText, 'text'] },
-  list: { title: [isText, 'text', true], items: [listOf(isText, 1, 5), 'a list of 1-5 texts', true] },
-  steps: { title: [isText, 'text', true], rows: [listOf(row, 1, 5), 'a list of 1-5 texts or {label, sub, toggle}', true] },
-  terminal: { lines: [listOf(v => typeof v === 'string', 1, 9), 'a list of 1-9 lines; start a typed one with "$ "', true], title: [isText, 'text'] },
-  code: { file: [isText, 'text', true], code: [v => isText(v) || listOf(l => typeof l === 'string', 1, 200)(v), 'text or a list of lines', true],
-    from: [isNum, 'a line number'], to: [isNum, 'a line number'], added: [listOf(isNum, 0, 200), 'a list of line numbers'] },
-  swap: { title: [isText, 'text', true], swaps: [listOf(isText, 2, 4), 'a list of 2-4 words', true] },
-  photo: { src: [isText, 'an image file name or URL', true], title: [isText, 'text'], sub: [isText, 'text'],
-    frame: [v => ['card', 'full', 'phone'].includes(v), '"card", "full" or "phone"'] },
-  chat: { name: [isText, 'text', true], messages: [listOf(message, 1, 6), 'a list of 1-6 {from: "me" or "them", text}', true] },
-  quiz: { question: [isText, 'text', true], options: [listOf(isText, 2, 4), 'a list of 2-4 texts', true], answer: [v => Number.isInteger(v) && v >= 1, 'the number of the right option, starting at 1', true] },
-  versus: { title: [isText, 'text'], left: [side, '{name, points: 1-4 short texts}', true], right: [side, '{name, points: 1-4 short texts}', true], winner: [v => ['left', 'right'].includes(v), '"left" or "right"'] },
-  quote: { text: [isText, 'text', true], by: [isText, 'text'] },
-  end: { text: [isText, 'text', true], sub: [isText, 'text'] },
+  title: { text: TEXT, sub: TEXT_, shatter: [isBool, 'true or false'] },
+  number: { value: [isFigure, 'a number or text like "1,200+"', true], label: TEXT, kicker: TEXT_ },
+  card: { title: TEXT, sub: TEXT_, tags: [listOf(isText, 1, 4), 'a list of 1-4 texts'] },
+  bars: { title: TEXT, items: [listOf(bar, 2, 5), 'a list of 2-5 {name, value}', true], unit: [isLine, 'text'], source: TEXT_ },
+  chart: { data: [listOf(isNum, 2, 400, 'numbers'), 'a list of at least 2 numbers', true], label: TEXT, source: TEXT_ },
+  list: { title: TEXT, items: [listOf(isText, 1, 5), 'a list of 1-5 texts', true] },
+  steps: { title: TEXT, rows: [listOf(row, 1, 5), 'a list of 1-5 texts or {label, sub, toggle}', true] },
+  terminal: { lines: [listOf(isLine, 1, 9, 'lines'), 'a list of 1-9 lines; start a typed one with "$ "', true], title: TEXT_ },
+  code: { file: TEXT, code: [isCode, 'text or a list of lines', true],
+    from: [isNum, 'a line number'], to: [isNum, 'a line number'], added: [listOf(isNum, 0, 200, 'numbers'), 'a list of line numbers'] },
+  swap: { title: TEXT, swaps: [listOf(isText, 2, 4), 'a list of 2-4 words', true] },
+  photo: { src: [isPhoto, 'an image file name or URL', true], title: TEXT_, sub: TEXT_,
+    frame: [oneOf('card', 'full', 'phone'), '"card", "full" or "phone"'] },
+  chat: { name: TEXT, messages: [listOf(message, 1, 6), 'a list of 1-6 {from: "me" or "them", text}', true] },
+  quiz: { question: TEXT, options: [listOf(isText, 2, 4), 'a list of 2-4 texts', true], answer: [isPick('options'), 'the number of the right option, starting at 1', true] },
+  versus: { title: TEXT_, left: [side, '{name, points: 1-4 short texts}', true], right: [side, '{name, points: 1-4 short texts}', true], winner: [oneOf('left', 'right'), '"left" or "right"'] },
+  quote: { text: TEXT, by: TEXT_ },
+  end: { text: TEXT, sub: TEXT_ },
 };
 
 /** Every problem in a script, as plain sentences. An empty list means it will render. */
@@ -48,7 +58,7 @@ export function problems(doc) {
     if (!spec) return out.push(`${at}: type must be one of ${Object.keys(SCENES).join(', ')}.`);
     for (const [k, [ok, want, required]] of Object.entries(spec)) {
       if (s[k] === undefined) { if (required) out.push(`${at} (${s.type}) needs "${k}": ${want}.`); }
-      else if (!ok(s[k])) out.push(`${at} (${s.type}): "${k}" must be ${want}.`);
+      else if (!ok(s[k])) out.push(`${at} (${s.type}): "${k}" ${s[k] === '' ? `is empty. It must be ${want}` : `must be ${want}`}.`);
     }
     if (s.say !== undefined && typeof s.say !== 'string') out.push(`${at}: "say" must be text.`);
     if (s.sec !== undefined && !(isNum(s.sec) && s.sec >= 0.5 && s.sec <= 60)) out.push(`${at}: "sec" must be between 0.5 and 60.`);

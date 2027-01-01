@@ -3,103 +3,260 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>kwikwise-kit: write JSON, get a Short</title>
-<meta name="description" content="A zero-dependency motion engine for vertical videos. Edit the script and watch it move.">
+<title>kwikwise-kit: pick scenes, get a Short</title>
+<meta name="description" content="Make a vertical video in your browser. Add scenes, type your words, watch it move, and record it.">
 <style>
-:root { --bg:#0c0908; --ink:#fff7ed; --dim:#b8a994; --line:#33271f; --card:#17120f; --hot:#f97316; --mono:Menlo,Consolas,"DejaVu Sans Mono",monospace; color-scheme:dark }
-* { box-sizing:border-box }
+:root { --bg:#0c0908; --ink:#fff7ed; --dim:#b8a994; --line:#4a3a2e; --card:#17120f; --in:#0f0b09; --hot:#f97316; --bad:#ff9a9a; --mono:Menlo,Consolas,"DejaVu Sans Mono",monospace; color-scheme:dark }
+* { box-sizing:border-box } [hidden] { display:none !important }
 body { margin:0; min-height:100vh; background:radial-gradient(60rem 40rem at 78% 30%,#3a1a07 0,transparent 70%),var(--bg); color:var(--ink); font:16px/1.5 "Helvetica Neue",Arial,sans-serif }
-main { max-width:1180px; margin:auto; padding:28px 24px 48px; display:grid; grid-template-columns:minmax(0,1fr) 390px; gap:20px 48px }
+main { max-width:1180px; margin:auto; padding:28px 24px 96px; display:grid; grid-template-columns:minmax(0,1fr) 390px; grid-template-rows:auto auto 1fr; gap:20px 48px }
 header { grid-column:1/-1; display:flex; justify-content:space-between; font-family:var(--mono); font-size:14px }
 a { color:inherit } a:hover { color:var(--hot) }
-h1 { font:900 clamp(38px,5.6vw,68px)/1 "Arial Black","Helvetica Neue",Impact,sans-serif; letter-spacing:-.03em; margin:12px 0 14px }
-h1 b { color:var(--hot) }
-p { color:var(--dim); margin:0 0 20px; max-width:56ch }
-.bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px }
-button,select,input { font:600 14px/1 "Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; min-height:42px }
-button { cursor:pointer } button:hover:not(:disabled) { border-color:var(--hot) } button:disabled { opacity:.5; cursor:default }
+h1 { font:900 clamp(36px,4.8vw,58px)/1 "Arial Black","Helvetica Neue",Impact,sans-serif; letter-spacing:-.03em; margin:8px 0 12px } h1 b { color:var(--hot) }
+p { color:var(--dim); margin:0; max-width:56ch }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+button,select,input,textarea { font:600 15px/1.2 "Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:11px 14px; min-height:44px; max-width:100% }
+button { cursor:pointer } button:hover:not(:disabled) { border-color:var(--hot) } button:disabled { opacity:.4; cursor:default }
 button.main { background:var(--hot); border-color:var(--hot); color:#140d08 }
-input[type=text] { flex:1; min-width:180px; font-weight:400 }
 :focus-visible { outline:2px solid var(--hot); outline-offset:2px }
-textarea { width:100%; height:430px; resize:vertical; background:var(--card); color:#e9dccb; border:1px solid var(--line); border-radius:14px; padding:16px; font:13px/1.6 var(--mono); tab-size:2; white-space:pre }
-#status { font:13px/1.5 var(--mono); color:var(--dim); white-space:pre-wrap; margin:10px 0 0; min-height:20px } #status.bad { color:#ff8b8b }
-.stage { position:sticky; top:20px; align-self:start; grid-column:2; grid-row:2 / span 2 }
-canvas { width:100%; aspect-ratio:9/16; display:block; border-radius:34px; border:7px solid #241b15; background:#000; box-shadow:0 30px 90px #f9731638; cursor:pointer }
-.play { display:flex; gap:12px; align-items:center; margin-top:14px } .play button { width:84px }
-input[type=range] { flex:1; padding:0; border:0; accent-color:var(--hot); min-height:42px; background:none }
-time { font:13px var(--mono); color:var(--dim) }
-@media (max-width:900px) { main { grid-template-columns:minmax(0,1fr); padding:18px 16px 40px } .stage { position:static; max-width:330px; width:100%; margin:auto; grid-column:1; grid-row:3 } textarea { height:320px } }
+.bar { display:flex; flex-wrap:wrap; gap:8px }
+#editor { display:grid; gap:16px; align-content:start; min-width:0 } #editor > * { min-width:0 }
+details { border:1px solid var(--line); border-radius:12px; padding:0 16px; background:var(--card) } summary { cursor:pointer; padding:12px 0; font-weight:600 } details > div { padding-bottom:16px; display:grid; gap:10px } #topic { flex:1; min-width:180px; font-weight:400; background:var(--in) }
+.tabbar { display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line) } [role=tablist] { display:flex; gap:22px }
+[role=tab] { background:none; border:0; border-bottom:3px solid transparent; border-radius:0; padding:8px 2px; color:var(--dim) } [role=tab][aria-selected=true] { color:var(--ink); border-color:var(--hot) }
+#kept { align-self:center; font-size:13px; color:var(--dim); text-align:right }
+[role=tabpanel] { display:grid; gap:14px; min-width:0 }
+
+/* look, colour, name */
+html { scroll-padding:16px 0 84px }
+.looks { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:flex-end } .looks > * { border:0; padding:0; margin:0; min-width:0 } .looks legend, .looks label.head { padding:0; display:block; font-size:13px; color:var(--dim); margin-bottom:5px }
+.looks .set { display:flex; gap:6px } .looks .set label { display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:10px; padding:0 12px; min-height:44px; cursor:pointer; font-size:15px; background:var(--card) }
+.looks .set [type=radio] { position:absolute; opacity:0; width:1px; min-height:0; height:1px; padding:0 } .looks .set label:has(:checked) { border-color:var(--hot); box-shadow:inset 0 0 0 1px var(--hot) } .looks .set label:has(:focus-visible) { outline:2px solid var(--hot); outline-offset:2px }
+.looks i { width:16px; height:16px; border-radius:50%; border:1px solid #8886 } #accent { width:56px; padding:5px; cursor:pointer } #handle { width:190px; font-weight:400 }
+
+/* scene cards */
+#cards { list-style:none; margin:0; padding:0; display:grid; gap:8px }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; min-width:0 } .card.on { border-color:var(--hot) }
+.top { display:flex; align-items:center } .open { flex:1; min-width:0; display:flex; gap:12px; align-items:center; text-align:left; background:none; border:0; border-radius:14px; padding:10px 14px; min-height:60px }
+.n { flex:none; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-size:13px; background:#2b211a; color:var(--dim) } .now .n { background:var(--hot); color:#140d08 }
+.words { min-width:0; display:grid; gap:3px } .main:empty { display:none } .words .main { font-weight:400; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .open:hover .kind { color:var(--hot) }
+.tools { display:flex; padding-right:8px } .tools button { background:none; border-color:transparent; padding:0; width:40px; display:grid; place-items:center; color:var(--dim) } .tools button:hover:not(:disabled) { color:var(--hot) } .tools button span:last-child { display:none } .icon { display:grid }
+.body { display:grid; gap:14px; padding:6px 16px 18px }
+.field { display:grid; gap:5px; min-width:0; justify-items:start } .field label { font-size:14px } .field > input:not([type=checkbox]),.field textarea,.field .row { width:100% } .field.short > input,.field.short > select { width:auto; min-width:190px }
+.field input,.field select,.field textarea { background:var(--in); font-weight:400 } .field textarea { resize:vertical; line-height:1.4 } .mono { font-family:var(--mono) !important; font-size:13px !important; white-space:pre }
+.field small { color:var(--dim); font-size:13px; line-height:1.4 } .field small.wrong { color:var(--bad) } .wrong:empty { display:none } [aria-invalid] { border-color:var(--bad) }
+.field.yes { grid-template-columns:auto 1fr; align-items:center; gap:4px 10px } .field.yes small { grid-column:2 } input[type=checkbox] { width:22px; height:22px; min-height:0; margin:0; accent-color:var(--hot) }
+.row { display:flex; gap:8px } .row input { flex:1; min-width:0 } .row button { flex:none }
+fieldset { border:0; margin:0; padding:0; min-width:0; display:grid; gap:8px } legend { padding:0 0 6px; font-size:14px } .group { border-left:3px solid var(--line); padding-left:14px; gap:12px } .group > legend { font-weight:700 }
+.entry { display:flex; gap:6px; align-items:flex-start } .entry > .field { flex:1 } .entry.big { position:relative; display:grid; gap:10px; border:1px solid var(--line); border-radius:12px; padding:12px 58px 12px 12px } .entry.big .less { position:absolute; right:6px; top:6px }
+.less { width:44px; padding:0; font-size:20px; color:var(--dim); background:none; border-color:transparent } .more { justify-self:start; background:none; border-style:dashed; color:var(--dim) } .more:hover:not(:disabled) { color:var(--ink) }
+#addscene { position:sticky; bottom:12px; z-index:4; width:100%; min-height:54px; font-size:18px; background:#2a1508; border:2px dashed var(--hot); color:#ffb27a; box-shadow:0 0 0 12px #0c090899 } #addscene:hover { background:#3d1e0a }
+.trouble { border:1px solid var(--bad); border-radius:12px; padding:16px; display:grid; gap:12px; justify-items:start } .trouble p { color:var(--ink); overflow-wrap:anywhere }
+#json { width:100%; height:430px; resize:vertical; color:#e9dccb; border-radius:14px; padding:16px; font:13px/1.6 var(--mono); tab-size:2; white-space:pre }
+
+/* preview */
+.stage { position:sticky; top:16px; align-self:start; grid-column:2; grid-row:2 / span 2; display:grid; gap:12px; justify-items:center }
+.stage canvas { width:min(100%,calc((100vh - 220px) * .5625)); min-width:180px; aspect-ratio:9/16; display:block; border-radius:30px; border:6px solid #241b15; background:#000; box-shadow:0 30px 90px #f9731638; cursor:pointer }
+.side { width:100%; display:grid; gap:8px; min-width:0 } .play { display:flex; gap:12px; align-items:center } #play { width:84px } #record { width:100% } #bigger { display:none }
+#seek { flex:1; min-width:0; padding:0; border:0; accent-color:var(--hot); background:none } time { font:13px var(--mono); color:var(--dim) }
+#status { font-size:14px; line-height:1.4; color:var(--dim); white-space:pre-wrap; overflow-wrap:anywhere; min-height:20px; max-height:80px; overflow:auto } #status.bad { color:var(--bad) }
+
+/* picker and undo */
+dialog { width:min(820px,calc(100vw - 24px)); max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); padding:0; border:1px solid var(--line); border-radius:18px; background:#120d0b; color:var(--ink) } dialog::backdrop { background:#000a }
+.dhead { position:sticky; top:0; z-index:1; background:#120d0b; display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line) } h2 { margin:0; font-size:20px }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:12px; padding:18px } .grid button { padding:6px 6px 10px; display:grid; gap:8px; text-align:center; align-content:start } .grid canvas { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:7px; background:#0008 }
+#toast { position:fixed; z-index:9; left:50%; bottom:80px; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); display:flex; gap:10px; align-items:center; background:#fff7ed; color:#140d08; border-radius:14px; padding:8px 8px 8px 18px; box-shadow:0 12px 40px #000a } #toast button { background:#140d08; color:#fff7ed; border-color:#140d08 } #toast .x { background:none; color:#140d08; border:0; padding:0; width:44px; font-size:20px }
+
+@media (max-width:900px) {
+  html { scroll-padding-top:max(25vh,150px) }
+  main { display:flex; flex-direction:column; padding:16px 16px 96px; gap:18px }
+  .stage { z-index:5; top:0; align-self:stretch; display:flex; align-items:center; gap:14px; margin:0 -16px; padding:10px 16px; background:#120d0b; border-bottom:1px solid var(--line) }
+  .stage canvas { width:auto; min-width:0; height:clamp(130px,22vh,200px); flex:none; border-width:3px; border-radius:14px; box-shadow:none } .side { flex:1 }
+  .play { gap:8px } #play { width:68px; padding:0 } #status { order:-1; max-height:60px } #bigger { display:block; flex:none } .side .do { display:flex; gap:8px } #record { padding:0 8px }
+  .stage.big { flex-direction:column } .stage.big canvas { height:min(62vh,560px) } .stage.big .side { width:100%; flex:none }
+}
+@media (max-width:900px) and (max-height:480px) { .stage { position:static } html { scroll-padding-top:0 } }
+@media (max-width:600px) {
+  .card:not(.on) .tools { display:none } .card.on .top { display:block } .open { width:100% } .tools { padding:0 10px 6px; gap:6px } .tools button { flex:1; width:auto; border-color:var(--line); padding:7px 0 6px; gap:3px } .tools button span:last-child { display:block; font-size:12px }
+  button,select,input,textarea { font-size:16px } .tools button { font-size:12px } #handle { width:100% } .looks > :last-child { width:100% } .looks .set label { padding:0 10px } .field.short > * { width:100% !important } .row { flex-wrap:wrap } .row input { flex-basis:100% } .grid { grid-template-columns:repeat(3,1fr); gap:8px; padding:12px } .grid button { font-size:13px; padding:5px 4px 8px }
+}
 </style>
 </head>
 <body>
 <main>
   <header><span>kwikwise-kit</span><a href="https://github.com/realsharadyadav/kwikwise-kit">GitHub</a></header>
-  <section><h1>Write JSON.<br><b>Get a Short.</b></h1>
-    <p style="margin:0">This video is drawn live from the script. Change a word and watch it change.</p></section>
-  <section>
-    <div class="bar"><input type="text" id="topic" aria-label="Video topic" placeholder="Your topic, e.g. why planes avoid Tibet"><button id="prompt">Copy AI prompt</button></div>
-    <p style="font-size:14px">Paste the prompt into any AI chat, then paste its reply here.</p>
-    <div class="bar"><select id="example" aria-label="Example" style="width:175px"><option value="launch">Example: launch</option><option value="moon">Example: fold paper to the moon</option><option value="birthday">Example: same birthday?</option><option value="photo">Example: photos</option><option value="quiz">Example: quiz</option><option value="chat">Example: chat</option><option value="product">Example: your app launch</option><option value="codetip">Example: code tip</option><option value="habit">Example: 10 minute habit (Hinglish)</option><option value="light">Example: light look (Hinglish)</option><option value="explainer">Example: explainer</option><option value="howto">Example: how-to</option></select>
-      <select id="add" aria-label="Add scene" style="width:128px"><option value="">Add scene…</option></select><button id="photo">Add photo</button><button id="sound">Add sound</button>
-      <input type="file" id="file" accept="image/*" hidden><input type="file" id="audio" accept="audio/*" hidden></div>
-    <div class="bar"><button id="share">Copy share link</button><button id="save">Download JSON</button><button id="record" class="main">Record video</button></div>
-    <textarea id="json" spellcheck="false" aria-label="Video script (JSON)"></textarea>
-    <div id="status" role="status"></div>
+  <section><h1>Pick scenes.<br><b>Get a Short.</b></h1>
+    <p>Tap a scene and change its words. The video is drawn live as you type.</p></section>
+  <section class="stage" aria-label="Preview"><canvas width="1080" height="1920" role="img" aria-label="Video preview"></canvas>
+    <div class="side">
+      <div class="play"><button id="play">Pause</button><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Place in the video"><time id="time"></time></div>
+      <div class="do"><button id="record" class="main">Record video</button><button id="bigger" aria-pressed="false">Bigger</button></div>
+      <div id="status" role="status"></div>
+    </div></section>
+  <section id="editor" aria-label="Editor">
+    <div class="bar"><select id="example" aria-label="Start from an example"><option value="">Start from an example…</option><option value="launch">Example: launch</option><option value="moon">Example: fold paper to the moon</option><option value="birthday">Example: same birthday?</option><option value="photo">Example: photos</option><option value="quiz">Example: quiz</option><option value="chat">Example: chat</option><option value="product">Example: your app launch</option><option value="codetip">Example: code tip</option><option value="habit">Example: 10 minute habit (Hinglish)</option><option value="light">Example: light look (Hinglish)</option><option value="explainer">Example: explainer</option><option value="howto">Example: how-to</option></select>
+      <button id="fresh">Start fresh</button><button id="back" hidden>Bring back my last video</button></div>
+    <details><summary>Let an AI write it</summary><div>
+      <p>Type a topic, copy the prompt into any AI chat, then paste its reply in the JSON tab.</p>
+      <div class="bar"><input type="text" id="topic" aria-label="Video topic" placeholder="Your topic, e.g. why planes avoid Tibet"><button id="prompt">Copy AI prompt</button></div></div></details>
+    <div class="tabbar"><div role="tablist" aria-label="Ways to edit"><button role="tab" id="tab-scenes" aria-controls="view-scenes" aria-selected="true">Scenes</button><button role="tab" id="tab-json" aria-controls="view-json" aria-selected="false" tabindex="-1">JSON</button></div><span id="kept"></span></div>
+    <div role="tabpanel" id="view-scenes" aria-labelledby="tab-scenes">
+      <div id="trouble" class="trouble" hidden><p></p><button>Open the JSON tab</button></div>
+      <div id="visual" style="display:grid;gap:14px">
+        <div class="looks"><fieldset><legend>Look</legend><div class="set"><label><input type="radio" name="look" value="dark"><i style="background:#0c0908"></i>Dark</label><label><input type="radio" name="look" value="cream"><i style="background:#F5EDDC"></i>Cream</label><label><input type="radio" name="look" value="light"><i style="background:linear-gradient(135deg,#FFD9E6,#D3E9FF)"></i>Light</label></div></fieldset>
+          <div><label class="head" for="accent">Colour</label><div class="set"><input type="color" id="accent"><button id="ownaccent">Use the look's own</button></div></div>
+          <div><label class="head" for="handle">Name on top</label><input type="text" id="handle" placeholder="@you" autocomplete="off"></div></div>
+        <ol id="cards" aria-label="Scenes"></ol></div>
+    </div>
+    <div role="tabpanel" id="view-json" aria-labelledby="tab-json" hidden><textarea id="json" spellcheck="false" aria-label="Video script (JSON)"></textarea></div>
+    <button id="addscene">+ Add scene</button>
+    <div class="bar"><button id="photo">Add photo</button><button id="sound">Add sound</button><button id="share">Copy share link</button><button id="save">Download JSON</button></div>
+    <input type="file" id="file" accept="image/*" hidden><input type="file" id="audio" accept="audio/*" hidden>
   </section>
-  <section class="stage"><canvas width="1080" height="1920" aria-label="Video preview"></canvas>
-    <div class="play"><button id="play">Pause</button><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Seek"><time id="time"></time></div></section>
 </main>
+<div id="toast" role="status" hidden><span></span><button class="act"></button><button class="x" aria-label="Close this message">×</button></div>
+<dialog id="picker" aria-labelledby="pickh"><div class="dhead"><h2 id="pickh">Add a scene</h2><button class="close">Close</button></div><div class="grid"></div></dialog>
 <script type="module">
+import { LOOKS } from './src/motion.js';
 import { createPlayer, loadPhotos } from './src/player.js';
-const $ = id => document.getElementById(id), canvas = document.querySelector('canvas'), json = $('json');
-const uploads = new Map();                 // photos added here: name → data URL. They never leave the browser.
-let latest = 0, player, t = 0, playing = true, last = 0, recorder = null;
+import { problems } from './src/script.js';
+import { createCards, createPicker, restOf } from './src/editor.js';
+import { FRESH, addScene, createStore, moveScene, nameOf, parse, pretty, put, readyScene } from './src/forms.js';
+const $ = id => document.getElementById(id), canvas = document.querySelector('.stage canvas'), json = $('json');
+let latest = 0, player, t = 0, playing = true, last = 0, recorder = null, busy = false;
+let stopAt = null;                         // the preview rests here after showing the scene that is open
 
 const say = (msg, bad = false) => { $('status').textContent = msg; $('status').className = bad ? 'bad' : ''; };
 const setPlaying = on => { syncSound(on, true); playing = on; $('play').textContent = on ? 'Pause' : 'Play'; };
-// AI replies often come wrapped in a ```json fence
-const read = () => JSON.parse(json.value.replace(/^\s*```\w*\s*\n/, '').replace(/\n\s*```\s*$/, ''));
 
-const photoUrl = src => uploads.get(src) ?? (/^(https?|data):/i.test(src) ? src : `examples/${src}`);
-async function update() {
-  const mine = ++latest;
+// The script. The JSON box holds it as text; `doc` is the same thing read, or null while the text is broken.
+let doc = null, broken = '';
+function readBox() {
   try {
-    const doc = read(), photos = await loadPhotos(doc, photoUrl);
+    doc = parse(json.value); broken = '';
+    if (!doc || typeof doc !== 'object' || !Array.isArray(doc.scenes)) { doc = null; broken = 'The script must be a JSON object with a "scenes" list.'; }
+  } catch (e) { doc = null; broken = e.message; }
+}
+const needDoc = () => { readBox(); if (!doc) throw new Error(`Fix the JSON first. ${broken}`); return doc; };
+
+// Saved work and photos. Both stay in this browser.
+let storage = null;
+try { storage = window.localStorage; } catch { /* blocked: everything works, nothing is kept */ }
+const store = createStore(storage), stored = store.load(), uploads = stored.photos;       // uploads: name → data URL
+let before = stored.before, edited = false, shared = false, saving;
+function keep() {
+  clearTimeout(saving); saving = null;
+  const { saved, lost } = store.save({ now: { text: json.value, edited }, before }, uploads);
+  $('kept').textContent = !saved ? 'Not saved: this browser has no room. Download the JSON to keep it.' : lost.length ? `Words saved. No room here to save ${lost.join(', ')}.` : 'Saved in this browser';
+}
+/** The person changed something: save it soon. */
+function touch() {
+  if (shared) {                                                     // a shared video becomes their own on the first change
+    shared = false; history.replaceState(null, '', location.pathname + location.search);
+    if (stored.now?.edited) { before = stored.now; $('back').hidden = false; }
+  }
+  if (!deleted.length) hideToast();
+  edited = true; clearTimeout(saving); saving = setTimeout(keep, 300);
+}
+addEventListener('pagehide', () => { if (saving) keep(); });
+/** Open another video. The one it replaces can be brought back. */
+async function replace(text, isEdited = false) {
+  if (edited) before = { text: json.value, edited };
+  else if (shared && stored.now?.edited) before = stored.now;
+  if (shared) { shared = false; history.replaceState(null, '', location.pathname + location.search); }
+  edited = isEdited; $('back').hidden = !before;
+  deleted.length = 0; hideToast(); cards.close();
+  const done = show(text); keep();
+  await done;
+}
+
+const gone = new Set(), samples = src => `examples/${src}`;        // gone: names that did not load, so they are not asked for again
+const photoUrl = src => uploads.get(src) ?? (/^(https?|data):/i.test(src) ? src : gone.has(src) ? 'data:,' : samples(src));
+let typing, lacking = '';                  // lacking: which scene still needs its photo
+async function update() {
+  clearTimeout(typing); typing = null;
+  const mine = ++latest;
+  if (!doc) { say(broken, true); return; }
+  if (!doc.scenes.length) { player = null; canvas.getContext('2d').reset(); say('No scenes yet. Press + Add scene.'); return; }
+  try {
+    const script = structuredClone(doc), photos = await loadPhotos(script, photoUrl);
     if (mine !== latest) return;              // a newer edit is already on its way
-    player = createPlayer(canvas, doc, { photos });
+    player = createPlayer(canvas, script, { photos });
+    if (!playing && cards.open >= 0) { t = restAt(cards.open); } else if (stopAt !== null && cards.open >= 0) stopAt = restAt(cards.open);
     t = Math.min(t, player.dur - 0.01);
-    player.draw(t);
-    if (player.missing.length) say(`Could not load ${player.missing.join(', ').slice(0, 120)}. Press Add photo to use your own.`, true);
-    else say(`${player.scenes.length} scenes, ${player.dur.toFixed(1)} s`);
-  } catch (e) { say(e.message, true); }
+    player.draw(t); cards.recheck(); lacking = '';
+    if (player.missing.length) {
+      for (const m of player.missing) if (!/^(https?|data):/i.test(m)) gone.add(m);
+      const at = player.scenes.findIndex(s => player.missing.includes(s.src));
+      lacking = `Scene ${at + 1} needs a photo. Open it and press Choose photo.`; say(lacking);
+    } else say(`${player.scenes.length} scenes, ${player.dur.toFixed(1)} s`);
+  } catch (e) { if (mine === latest) say(e.message, true); }
 }
-function show(text) { json.value = text; t = 0; setPlaying(true); return update(); }
-/** One scene per line, like the examples. */
-const pretty = ({ scenes, ...head }) => `{\n${Object.entries(head).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)},\n`).join('')}  "scenes": [\n${scenes.map(s => '    ' + JSON.stringify(s)).join(',\n')}\n  ]\n}\n`;
-const withUploads = doc => ({ ...doc, scenes: doc.scenes.map(s => (uploads.has(s.src) ? { ...s, src: uploads.get(s.src) } : s)) });
+const restAt = i => { const s = player?.scenes[i]; return s ? s.t0 + restOf(s) : t; };
+function soon() { clearTimeout(typing); typing = setTimeout(update, 120); }
+/** Put a whole script on the page and play it from the start. */
+function show(text) { json.value = text; readBox(); drawView(); t = 0; stopAt = null; setPlaying(true); return update(); }
 
-/** Ready scenes for the "Add scene" menu. */
-const READY = {
-  title: { text: 'Say it big', shatter: true }, number: { kicker: 'did you know', value: 100, label: 'Your number' }, card: { title: 'One idea', sub: 'explain it in a line', tags: ['first', 'second'] },
-  quiz: { question: 'Your question?', options: ['First', 'Second', 'Third'], answer: 2 }, chat: { name: 'Friend', messages: [{ from: 'them', text: 'Hey!' }, { from: 'me', text: 'Hi, what is up?' }, { from: 'them', text: 'Look at this' }] },
-  versus: { title: 'Which one?', left: { name: 'This', points: ['Fast', 'Simple'] }, right: { name: 'That', points: ['Cheap', 'Strong'] }, winner: 'left' }, quote: { text: 'Write your line here.', by: 'You' },
-  list: { title: 'Three things', items: ['First', 'Second', 'Third'] }, steps: { title: 'How to', rows: [{ label: 'Open it', sub: 'start here' }, { label: 'Turn it on', toggle: true }] },
-  bars: { title: 'Compare', items: [{ name: 'A', value: 80 }, { name: 'B', value: 50 }], source: 'Illustration' }, chart: { data: [2, 4, 3, 6, 9], label: 'Going up', source: 'Illustration' },
-  swap: { title: 'Change a word', swaps: ['One', 'Two', 'Three'] }, terminal: { title: 'terminal', lines: ['$ echo hello', 'hello'] }, code: { file: 'hello.js', code: ["console.log('hello');"] }, end: { text: 'Follow for more', sub: '@you' },
-};
-for (const type of Object.keys(READY)) $('add').add(new Option(type, type));
+// Two views of one script
+let view = 'scenes';
+function drawView() {
+  for (const v of ['scenes', 'json']) { const on = v === view; $(`view-${v}`).hidden = !on; $(`tab-${v}`).setAttribute('aria-selected', String(on)); $(`tab-${v}`).tabIndex = on ? 0 : -1; }
+  $('trouble').hidden = Boolean(doc); $('visual').style.display = doc ? 'grid' : 'none';
+  $('trouble').firstElementChild.textContent = `The JSON has a mistake, so the scenes cannot be shown. Nothing you typed is lost.\n${broken}`;
+  if (!doc) return;
+  const look = Object.hasOwn(LOOKS, doc.look ?? 'dark') ? doc.look ?? 'dark' : 'dark';
+  for (const r of document.getElementsByName('look')) r.checked = r.value === look;
+  drawAccent(); $('handle').value = typeof doc.handle === 'string' ? doc.handle : '';
+  cards.render();
+}
+function drawAccent() {
+  const own = doc.accent === undefined;
+  $('accent').value = /^#[0-9a-f]{6}$/i.test(doc.accent) ? doc.accent : (LOOKS[doc.look] ?? LOOKS.dark).accent;
+  $('ownaccent').disabled = own;
+}
+function setView(v, focus = false) { if (view === 'json') readBox(); view = v; drawView(); if (focus) $(`tab-${v}`).focus(); }
+/** A card, or a picker above the cards, changed `doc`. */
+function changed() { json.value = pretty(doc); touch(); soon(); }
 
-/** Put a scene before the closing one, and jump to it. */
-async function insert(doc, scene) {
-  if (!Array.isArray(doc.scenes)) throw new Error('The script needs a "scenes" list first.');
-  const at = scene.type !== 'end' && doc.scenes.at(-1)?.type === 'end' ? doc.scenes.length - 1 : doc.scenes.length;
-  doc.scenes.splice(at, 0, scene);
-  await jump(doc, at);
+const cards = createCards($('cards'), {
+  doc: () => doc, edited: changed, move: (i, by) => moveScene(doc, i, by), auto: i => { const s = player?.scenes[i]; return s && doc?.scenes[i]?.sec === undefined ? s.len : 0; },
+  async moved(i) { json.value = pretty(doc); touch(); await update(); if (i >= 0) visit(i); else if (player && !playing) { t = restAt(player.scenes.findLastIndex(s => s.t0 <= t)); player.draw(t); } },
+  picked: visit, removed(scene, at) { deleted.push({ scene, at }); offerUndo(true); }, choosePhoto(i) { photoFor = i; $('file').click(); },
+});
+/** Play one scene, then rest on its finished picture. */
+function visit(i) {
+  const s = player?.scenes[i];
+  if (!s || recorder) return;
+  t = s.t0; stopAt = restAt(i); setPlaying(true);
 }
-async function jump(doc, at) {
-  await show(pretty(doc));
-  if (player?.scenes[at]) { t = player.scenes[at].t0; syncSound(playing, true); }
+
+// Undo for deleted scenes, and other one-button messages
+const deleted = [];
+function toast(text, action, run, focus) {
+  $('toast').querySelector('span').textContent = text;
+  const act = $('toast').querySelector('.act'); act.textContent = action; act.onclick = run;
+  $('toast').hidden = false; if (focus) act.focus();
 }
+function hideToast() { $('toast').hidden = true; }
+$('toast').querySelector('.x').onclick = () => { hideToast(); if (view === 'scenes') cards.focus(deleted.at(-1)?.at ?? 0); };
+function offerUndo(focus) {
+  const d = deleted.at(-1);
+  if (!d) { hideToast(); return; }
+  toast(`Deleted “${nameOf(d.scene?.type)}”.`, 'Undo', async () => {
+    try { needDoc(); } catch (e) { say(e.message, true); return; }
+    deleted.pop();
+    const at = Math.min(d.at, doc.scenes.length);
+    doc.scenes.splice(at, 0, d.scene); changed(); setView('scenes'); await update(); cards.show(at); offerUndo(false); cards.focus(at);
+  }, focus);
+}
+
+/** Put a scene before the closing one and open it. */
+async function insert(scene) {
+  const at = addScene(needDoc(), scene);
+  json.value = pretty(doc); touch(); await reveal(at);
+}
+async function reveal(at) { view = 'scenes'; drawView(); await update(); cards.show(at, { focus: true }); }
+const openPicker = createPicker($('picker'), { doc: () => doc, photoUrl, add: type => insert(readyScene(type)).catch(e => say(e.message, true)) });
 
 // Sound: your file plays with the preview and goes into the recording. It is not part of the JSON.
 let sound = null;
@@ -126,28 +283,30 @@ function removeSound() {
   $('sound').textContent = 'Add sound'; say('Sound removed.');
 }
 
-async function addPhoto(file) {
-  const doc = read();
-  if (!Array.isArray(doc.scenes)) throw new Error('Fix the script first, then add a photo.');
+let photoFor = -1;                         // the scene whose "Choose photo" was pressed
+async function addPhoto(file, into) {
   let bmp;
   try { bmp = await createImageBitmap(file); } catch { throw new Error('This browser cannot open that image. Try a JPG or PNG.'); }
   const k = Math.min(1, 2160 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k)); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   let name = file.name || 'photo';
   for (let n = 2; uploads.has(name); n++) name = `${n}-${file.name || 'photo'}`;
-  uploads.set(name, c.toDataURL('image/webp', 0.9));
-  const at = doc.scenes.findIndex(s => s?.type === 'photo' && !uploads.has(s.src));      // fill an empty spot first
-  if (at >= 0) { doc.scenes[at].src = name; await jump(doc, at); } else await insert(doc, { type: 'photo', src: name, title: 'Your photo' });
+  needDoc(); uploads.set(name, c.toDataURL('image/webp', 0.9));
+  const empty = s => s?.type === 'photo' && !uploads.has(s.src) && !/^(https?|data):/i.test(s.src);
+  const at = doc.scenes[into]?.type === 'photo' ? into : doc.scenes.findIndex(empty);      // fill an empty spot first
+  if (at < 0) { await insert({ type: 'photo', src: name, title: 'Your photo' }); return; }
+  doc.scenes[at].src = name; json.value = pretty(doc); touch(); await reveal(at);
 }
 
 function loop(now) {
   const step = Math.min(0.1, (now - last) / 1000); last = now;
   if (player && playing) {
     t += step;
-    if (t >= player.dur) { if (recorder) { t = player.dur - 0.001; recorder.stop(); setPlaying(false); } else { t = 0; syncSound(true, true); } }
+    if (stopAt !== null && t >= stopAt) { t = stopAt; stopAt = null; setPlaying(false); }
+    else if (t >= player.dur) { if (recorder) { t = player.dur - 0.001; recorder.stop(); setPlaying(false); } else { t = 0; syncSound(true, true); } }
     player.draw(t); syncSound(playing);
   }
-  if (player) { $('seek').value = t / player.dur; $('time').textContent = `${t.toFixed(1)} s`; }
+  if (player) { $('seek').value = t / player.dur; $('time').textContent = `${t.toFixed(1)} s`; cards.mark(player.scenes.findLastIndex(s => s.t0 <= t)); }
   requestAnimationFrame(loop);
 }
 
@@ -160,41 +319,62 @@ function download(blob, name) {
 }
 const encode = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 const decode = s => new TextDecoder().decode(Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0)));
+const withUploads = d => ({ ...d, scenes: d.scenes.map(s => (uploads.has(s?.src) ? { ...s, src: uploads.get(s.src) } : s)) });
 
 async function example(name) {
-  const r = await fetch(`examples/${name}.json`);
+  const r = await fetch(samples(`${name}.json`));
   if (!r.ok) throw new Error(`Could not load the ${name} example.`);
-  show(await r.text());
+  return r.text();
 }
 
-let typing;
-json.oninput = () => { clearTimeout(typing); typing = setTimeout(update, 250); };
-$('example').onchange = e => example(e.target.value).catch(err => say(err.message, true));
-$('play').onclick = canvas.onclick = () => { if (!recorder) setPlaying(!playing); };
-$('seek').oninput = e => { if (!player || recorder) return; setPlaying(false); t = e.target.value * player.dur; player.draw(t); };
-$('add').onchange = async e => {
-  const type = e.target.value; e.target.value = '';
-  try { await insert(read(), { type, ...structuredClone(READY[type]) }); } catch (err) { say(err.message, true); }
+$('tab-scenes').onclick = () => setView('scenes'); $('tab-json').onclick = () => setView('json');
+document.querySelector('[role=tablist]').onkeydown = e => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { e.preventDefault(); setView(e.key === 'Home' ? 'scenes' : e.key === 'End' ? 'json' : view === 'json' ? 'scenes' : 'json', true); } };
+$('trouble').querySelector('button').onclick = () => { setView('json'); json.focus(); };
+json.oninput = () => { touch(); clearTimeout(typing); typing = setTimeout(() => { readBox(); update(); }, 250); };
+for (const r of document.getElementsByName('look')) r.onchange = () => { doc.look = r.value; drawAccent(); changed(); };
+$('accent').oninput = e => { doc.accent = e.target.value.toUpperCase(); drawAccent(); changed(); };
+$('ownaccent').onclick = () => { delete doc.accent; drawAccent(); changed(); $('accent').focus(); };
+$('handle').oninput = e => { put(doc, 'handle', e.target.value.trim() || undefined); changed(); };
+$('example').onchange = async e => {
+  const name = e.target.value;
+  if (!name) return;
+  try { await replace(await example(name)); if (before) toast('Your last video is kept.', 'Bring it back', bringBack); } catch (err) { say(err.message, true); }
 };
+$('fresh').onclick = async () => {
+  $('example').value = ''; await replace(pretty(structuredClone(FRESH)));
+  cards.show(0, { focus: true });
+  if (before) toast('Started fresh. Your last video is kept.', 'Bring it back', bringBack);
+};
+/** Swap the open video with the one it replaced. */
+async function bringBack() {
+  if (!before) return;
+  const { text } = before;
+  before = null; $('example').value = ''; await replace(text, true); $('tab-scenes').focus();
+}
+$('back').onclick = bringBack;
+$('addscene').onclick = () => { try { needDoc(); openPicker(); } catch (e) { say(e.message, true); } };
+$('play').onclick = canvas.onclick = () => { if (!recorder) { stopAt = null; setPlaying(!playing); } };
+$('seek').oninput = e => { if (!player || recorder) return; stopAt = null; setPlaying(false); t = e.target.value * player.dur; player.draw(t); };
+$('bigger').onclick = () => { const on = document.querySelector('.stage').classList.toggle('big'); $('bigger').textContent = on ? 'Smaller' : 'Bigger'; $('bigger').setAttribute('aria-pressed', String(on)); };
 $('sound').onclick = () => (sound ? removeSound() : $('audio').click());
 $('audio').onchange = async e => {
   const [file] = e.target.files; e.target.value = '';
   if (file) await addSound(file).catch(err => say(err.message, true));
 };
-$('photo').onclick = () => $('file').click();
+$('photo').onclick = () => { photoFor = -1; $('file').click(); };
 $('file').onchange = async e => {
   const [file] = e.target.files; e.target.value = '';
-  if (file) await addPhoto(file).catch(err => say(err.message, true));
+  if (file) await addPhoto(file, photoFor).catch(err => say(err.message, true));
 };
 $('save').onclick = () => {
   let text = json.value;
-  try { const doc = read(); if (doc.scenes.some(s => uploads.has(s.src))) text = pretty(withUploads(doc)); } catch { /* save it as typed */ }
+  try { const d = parse(text); if (d.scenes.some(s => uploads.has(s?.src))) text = pretty(withUploads(d)); } catch { /* save it as typed */ }
   download(new Blob([text], { type: 'application/json' }), 'short.json');
 };
 $('share').onclick = () => {
   try {
-    if (read().scenes?.some(s => uploads.has(s?.src))) { say('Your photos stay on this device, so a link cannot carry them. Use Download JSON instead.', true); return; }
-    copy(`${location.origin}${location.pathname}#s=${encode(JSON.stringify(read()))}`, 'Link copied. The whole script is inside it.'); } catch (e) { say(e.message, true); }
+    if (needDoc().scenes.some(s => uploads.has(s?.src) || String(s?.src).startsWith('data:'))) { say('Your photos stay on this device, so a link cannot carry them. Use Download JSON instead.', true); return; }
+    copy(`${location.origin}${location.pathname}#s=${encode(JSON.stringify(doc))}`, 'Link copied. The whole script is inside it.'); } catch (e) { say(e.message, true); }
 };
 $('prompt').onclick = async () => {
   const topic = $('topic').value.trim();
@@ -202,31 +382,52 @@ $('prompt').onclick = async () => {
   try {
     const r = await fetch('PROMPT.md');
     if (!r.ok) throw new Error('Could not load the prompt.');
-    await copy(`${(await r.text()).trim()} ${topic}`, 'Prompt copied. Paste it into any AI chat.');
+    await copy(`${(await r.text()).trim()} ${topic}`, 'Prompt copied. Paste it into any AI chat, then paste the reply in the JSON tab.');
   } catch (e) { say(e.message, true); }
 };
-$('record').onclick = () => {
-  if (recorder || !player) return;
+$('record').onclick = async () => {
+  if (recorder || busy) return;
+  busy = true;
+  try { needDoc(); const wrong = problems(doc); if (wrong.length) throw new Error(wrong.join('\n')); await update(); if (lacking) throw new Error(lacking); } catch (e) { say(e.message, true); return; } finally { busy = false; }
   const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(x => window.MediaRecorder?.isTypeSupported(x));
   if (!type) { say('This browser cannot record. Use the render command instead.', true); return; }
-  const chunks = [], locked = [json, $('add'), $('photo'), $('sound'), $('record'), $('play'), $('seek'), $('example')];
+  const chunks = [], lock = on => { $('editor').inert = on; $('toast').inert = on; for (const x of ['record', 'play', 'seek']) $(x).disabled = on; };
   const stream = canvas.captureStream(30);
   if (sound) stream.addTrack(sound.track);
   recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12_000_000 });
   recorder.ondataavailable = e => chunks.push(e.data);
   recorder.onstop = () => {
-    recorder = null; locked.forEach(x => { x.disabled = false; });
+    recorder = null; lock(false);
     download(new Blob(chunks, { type }), type.startsWith('video/mp4') ? 'short.mp4' : 'short.webm'); say('Saved to your downloads.');
   };
-  locked.forEach(x => { x.disabled = true; });
+  lock(true); stopAt = null;
   t = 0; setPlaying(true); player.draw(0); recorder.start(); say('Recording in real time. Keep this tab in front.');
 };
 
-const shared = location.hash.match(/^#s=([\w-]+)$/);
-try {
-  if (shared) show(JSON.stringify(JSON.parse(decode(shared[1])), null, 2)); else await example('launch');
-} catch (e) { say(shared ? 'This share link is broken.' : e.message, true); }
+// A share link wins over saved work, and saved work wins over the first example.
+const link = () => location.hash.match(/^#s=([\w-]+)$/);
+addEventListener('hashchange', () => { if (link()) location.reload(); });
+$('back').hidden = !before;
+async function start() {
+  let bad = '';
+  if (link()) {
+    try {
+      const d = JSON.parse(decode(link()[1]));
+      shared = true;
+      await show(Array.isArray(d?.scenes) ? pretty(d) : JSON.stringify(d, null, 2));
+      if (stored.now?.edited) toast('This is a shared video. Your own is still saved.', 'Open mine', () => { const { text } = stored.now; stored.now = null; replace(text, true); });
+      return;
+    } catch { shared = false; bad = 'This share link is broken.'; }
+  }
+  if (stored.now) {
+    edited = stored.now.edited === true; json.value = stored.now.text; readBox(); if (!doc) view = 'json';
+    await show(stored.now.text);
+    if (edited) $('kept').textContent = 'Saved in this browser';
+  } else await show(await example('launch'));
+  if (bad) say(bad, true);
+}
 requestAnimationFrame(now => { last = now; loop(now); });
+start().catch(e => say(e.message, true));
 </script>
 </body>
 </html>
