@@ -52,7 +52,7 @@ body { background:var(--bg) linear-gradient(160deg,var(--bg) 35%,var(--floor)) f
 
 /* the video, with its controls around it */
 .stage { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:14px; align-items:center; justify-items:center; min-width:0 } .side { display:contents }
-.stage { --tall:max(200px,100vh - 330px) } .stage > canvas { grid-column:1/-1; width:min(100%,var(--tall) * .5625); aspect-ratio:9/16; display:block; border-radius:22px; background:var(--soft); box-shadow:var(--lift); cursor:pointer } main.square .stage > canvas { width:min(100%,var(--tall)) } main.wide .stage > canvas { width:min(100%,var(--tall) * 1.7778) }
+.stage { --tall:max(200px,100vh - 330px) } .stage > canvas { grid-column:1/-1; max-height:var(--tall); width:min(100%,var(--tall) * .5625); aspect-ratio:9/16; display:block; border-radius:22px; background:var(--soft); box-shadow:var(--lift); cursor:pointer } main.square .stage > canvas { width:min(100%,var(--tall)) } main.wide .stage > canvas { width:min(100%,var(--tall) * 1.7778) }
 .round { width:56px; height:56px; padding:0; border-radius:50%; border-color:transparent; box-shadow:var(--lift); display:grid; place-items:center } .round svg,.ico svg { display:block } #play .on,#play.playing .off { display:none } #play.playing .on { display:block } #bigger { display:none }
 #seek { width:100%; min-width:0; padding:0; border:0 } time { min-width:44px; text-align:right; font-size:15px; font-variant-numeric:tabular-nums; color:var(--dim) }
 #record { display:flex; align-items:center; gap:10px; min-height:56px; padding:0 22px; font-size:17px; border-radius:28px; box-shadow:var(--lift) } #record b { font-weight:inherit } #record i { width:14px; height:14px; border-radius:50%; background:#ff5a3c }
