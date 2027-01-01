@@ -1,6 +1,6 @@
 # The launch film
 
-74 seconds, 1920x1080 or 1080x1920, 60 fps. It opens with 28 seconds in Hindi, with a voice, for somebody who has never made a video: choose, write, press. Every video in it is drawn by the kit, and the page in it is photographed while it is used.
+78 seconds, 1920x1080 or 1080x1920, 60 fps. It opens with 32 seconds in Hindi, with a voice, for somebody who has never made a video: choose, write, press. Every video in it is drawn by the kit, and the page in it is photographed while it is used.
 
 ```bash
 npm run dev                                  # leave it running

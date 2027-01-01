@@ -2,7 +2,8 @@
 // Seconds here are the same seconds as in VOICE in music.py.
 import { clamp, lerp, seg, eo, eio, pop, hand, cursor as arrow } from './kit.js';
 
-export const INTRO = 28;
+export const INTRO = 32;
+const SITE = ['realsharadyadav.github.io', '/kwikwise-kit'];
 const INK = '#0C1419', FIRE = '#FF5A2E', SOFT = '#5B7180', WHITE = '#FFFFFF', HINDI = '"Film Hindi"';
 const NAME = 'मोहन की दुकान', WHEN = 'कल सुबह 9 बजे';
 const letters = s => [...new Intl.Segmenter('hi', { granularity: 'grapheme' }).segment(s)].map(g => g.segment);
@@ -153,11 +154,18 @@ export function createIntro({ cx, W, H, V, kit, docs }) {
       at(x, y, p * k, () => { box(-w / 2 - 14, -h / 2 - 14, w + 28, h + 28, 54, INK, 0.45); art(film, -w / 2, -h / 2, w, h, 42); const c = pop(t - 20.95, 2.2, 8); if (c > 0) at(w / 2 - 20, -h / 2 + 30, c, () => check(0, 0, 84, seg(t, 21.05, 21.3))); });
       cx.restore();
     }
-    // 25.5-28: what it costs
+    // 25.5-31: what it costs, and where it is
     if (t > 25.4) {
-      const p = pop(t - 25.5, 2, 8);
-      at(W / 2, V ? 930 : 480, p, () => words('₹0', 0, V ? 150 : 110, V ? 560 : 480, FIRE, { align: 'center' }));
-      words('एक भी पैसा नहीं', W / 2, V ? 1270 : 800, V ? 130 : 130, INK, { align: 'center', alpha: seg(t, 25.8, 26.1), max: V ? 960 : 1500 });
+      const p = pop(t - 25.5, 2, 8), up = eio(seg(t, 27.5, 27.9));
+      at(W / 2, lerp(V ? 930 : 480, V ? 560 : 300, up), p * lerp(1, 0.62, up), () => words('₹0', 0, V ? 150 : 110, V ? 560 : 480, FIRE, { align: 'center' }));
+      words('एक भी पैसा नहीं', W / 2, lerp(V ? 1270 : 800, V ? 800 : 500, up), lerp(130, V ? 104 : 92, up), INK, { align: 'center', alpha: seg(t, 25.8, 26.1), max: V ? 960 : 1500 });
+      const q = pop(t - 27.75, 2, 8), w = V ? 980 : 1500, y = V ? 1190 : 790;
+      words('इस पते पर जाइए', W / 2, y - (V ? 170 : 135), V ? 84 : 72, SOFT, { align: 'center', alpha: seg(t, 27.7, 28) });
+      at(W / 2, y, q, () => {
+        box(-w / 2, V ? -125 : -85, w, V ? 290 : 170, 54, INK, 0.35);
+        if (V) { words(SITE[0], 0, -8, 86, WHITE, { align: 'center', max: 900 }); words(SITE[1], 0, 108, 100, FIRE, { align: 'center', max: 900 }); }
+        else words(SITE.join(''), 0, 24, 84, WHITE, { align: 'center', max: 1400 });
+      });
     }
   };
 }

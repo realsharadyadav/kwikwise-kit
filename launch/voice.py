@@ -14,6 +14,7 @@ LINES = {
     'done': 'लो जी! आपका वीडियो तैयार।',
     'send': 'अब इसे सबको भेजिए।',
     'free': 'एक भी पैसा नहीं लगेगा।',
+    'where': 'स्क्रीन पर लिखे इस पते पर जाइए, और बनाइए।',
 }
 here, model = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voice'), sys.argv[1]
 os.makedirs(here, exist_ok=True)

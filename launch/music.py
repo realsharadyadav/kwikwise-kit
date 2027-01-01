@@ -2,7 +2,7 @@
 python3 launch/music.py out.wav  (needs numpy)"""
 import os, sys, wave
 import numpy as np
-SR, BEAT, INTRO = 48000, 0.5, 28.0                                  # INTRO as in intro.js; beat 0 is where it ends
+SR, BEAT, INTRO = 48000, 0.5, 32.0                                  # INTRO as in intro.js; beat 0 is where the demo ends
 DUR = INTRO + 46.0
 N = int(SR * DUR); rng = np.random.default_rng(7)
 drums, music, fx = (np.zeros((N + SR * 4, 2)) for _ in range(3))
@@ -89,8 +89,8 @@ for b in (11.6, 13.6, 15.6, 17.6, 19.6, 27.5, 40.6, 42.6, 44.6, 46.6, 49.3, 53.7
 for i, m in enumerate((77, 84)): put(fx, bell(m), 72 + i * 0.25, 0.32); put(fx, bell(m + 3), 50.7 + i * 0.2, 0.14)
 # the demo at the start: soft, warm, room for the voice. Here time is in seconds.
 at = lambda s: (s - INTRO) / BEAT
-for bar in range(14):
-    ch, root, b0 = CHORDS[bar % 4], ROOTS[bar % 4], bar * 4 - 56
+for bar in range(16):
+    ch, root, b0 = CHORDS[bar % 4], ROOTS[bar % 4], bar * 4 - 64
     put(music, chord([n + 12 for n in ch], 2.1, 700, 2.5), b0, 0.16)
     for q, n in enumerate((0, 2, 1, 3, 2, 1, 3, 2)): put(music, bell(ch[n] + 12, 0.7), b0 + q / 2, 0.15, 0.4 * (-1) ** q)
     if bar > 2:
@@ -99,10 +99,10 @@ for bar in range(14):
 for s in (5.0, 5.32, 5.64, 7.05, 10.05, 16.65): put(fx, bell(89, 0.6), at(s), 0.22)
 for s in (9.05, 11.45, 13.28, 19.12): put(fx, click(1), at(s), 1.0); put(fx, click(4), at(s + 0.07), 0.6)
 for i, s in enumerate([*np.linspace(11.7, 13, 10), *np.linspace(13.35, 14.5, 10)]): put(fx, click(i * 5 % 7), at(s), 0.4)
-for s in (3.1, 6.6, 9.55, 20.4, 23.4, 25.3): put(fx, whoosh(), at(s), 0.35)
+for s in (3.1, 6.6, 9.55, 20.4, 23.4, 25.3, 27.45): put(fx, whoosh(), at(s), 0.35)
 for i, m in enumerate((77, 81, 84, 89)): put(fx, bell(m, 1.6), at(20.9 + i * 0.09), 0.4)
 for i, m in enumerate((84, 86, 89)): put(fx, bell(m, 0.8), at(24.45 + i * 0.12), 0.25)
-put(fx, riser(3), at(26.5), 0.4)
+put(fx, riser(3), at(30.5), 0.4)
 # the kick pushes the music down for a moment
 duck = np.ones(len(music)); dip = 1 - 0.72 * np.exp(-T(0.45) / 0.11)
 for b in kicks: i = int((INTRO + b * BEAT) * SR); duck[i:i + len(dip)] = np.minimum(duck[i:i + len(dip)], dip[:len(duck) - i])
@@ -114,7 +114,7 @@ wet = np.stack([np.fft.irfft(np.fft.rfft(send[:, c], size) * np.fft.rfft(ir[:, c
 mix = drums * 0.9 + music * 0.95 + fx * 0.7 + wet * 0.03
 mix = mix[:N]; mix = np.tanh(mix / np.percentile(np.abs(mix), 99.7) * 0.95)
 # the voice, in front of the music
-VOICE = {'ask': 0.5, 'easy': 3.3, 'one': 7.05, 'two': 10.1, 'live': 13.8, 'three': 16.75, 'done': 20.75, 'send': 23.7, 'free': 25.55}
+VOICE = {'ask': 0.5, 'easy': 3.3, 'one': 7.05, 'two': 10.1, 'live': 13.8, 'three': 16.75, 'done': 20.75, 'send': 23.7, 'free': 25.55, 'where': 27.95}
 said = np.zeros(N)
 for name, s in VOICE.items():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voice', name + '.wav')
