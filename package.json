@@ -5,7 +5,7 @@
   "type": "module",
   "bin": { "kwikwise-kit": "cli.mjs" },
   "exports": { ".": "./src/player.js", "./script": "./src/script.js", "./motion": "./src/motion.js", "./scenekit": "./src/scenekit.js", "./codekit": "./src/codekit.js" },
-  "scripts": { "dev": "node cli.mjs dev", "test": "node --test" },
+  "scripts": { "dev": "node cli.mjs dev", "test": "node --test", "test:browser": "node checks/run.mjs", "test:render": "node checks/render.mjs" },
   "engines": { "node": ">=22" },
   "repository": { "type": "git", "url": "git+https://github.com/realsharadyadav/kwikwise-kit.git" },
   "keywords": ["shorts", "reels", "video", "motion-graphics", "canvas", "ai-video", "programmatic-video", "ffmpeg"],

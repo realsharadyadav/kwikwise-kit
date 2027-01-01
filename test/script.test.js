@@ -80,3 +80,16 @@ test('a clip starts where it is told and holds its last frame', () => {
   assert.equal(startProblem(doc, new Map([[1, { duration: 5 }]])), '');
   assert.match(startProblem(doc, new Map([[1, { duration: 1.5 }]])), /Scene 2: the clip is 1.5 s long, so it cannot start at 2 s/);
 });
+
+test('the page runs only its own code', async () => {
+  const { createHash } = await import('node:crypto'), html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+  assert.equal(inline.length, 1);
+  assert.ok(html.includes(`script-src 'self' ${inline[0]};`), `the small script in index.html changed: put ${inline[0]} in the policy above it`);
+  assert.doesNotMatch(html, /\son\w+="/);
+});
+test('very long scripts are refused with a sentence', () => {
+  assert.match(problems({ scenes: Array(361).fill({ type: 'title', text: 'x' }) })[0], /There are 361 scenes/);
+  assert.match(problems(one({ type: 'list', title: 'x', items: ['a', 'b'.repeat(5001)] }))[0], /"items" is too long/);
+  assert.deepEqual(problems(one({ type: 'photo', src: `data:image/png;base64,${'A'.repeat(9000)}` })), []);
+});

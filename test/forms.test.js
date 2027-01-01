@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { SCENES, problems } from '../src/script.js';
-import { addItem, addScene, complaint, createStore, filesIn, formOf, fromInput, moveScene, nameOf, narrow, parse, pretty, put, readyScene, removeItem, summary, toInput, types, widen } from '../src/forms.js';
+import { addItem, addScene, complaint, createStore, filesIn, formOf, fromInput, moveScene, nameOf, narrow, parse, pretty, put, readScript, readyScene, removeItem, summary, toInput, types, widen } from '../src/forms.js';
 
 const dir = new URL('../examples/', import.meta.url);
 const examples = readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(new URL(f, dir))));
@@ -144,4 +144,12 @@ test('the gallery names templates that exist, with a scene to show', () => {
   assert.equal(tiles.filter(x => x[2]).length, 10);
   for (const [, name, scene] of tiles) { const doc = JSON.parse(readFileSync(new URL(`${name}.json`, dir))); if (scene) assert.ok(doc.scenes[scene - 1], name); }
   assert.deepEqual(readdirSync(dir).filter(f => f.endsWith('.json') && !tiles.some(x => `${x[1]}.json` === f)), [], 'every example can be opened');
+});
+
+test('a broken script gets a sentence with the place and the next step', () => {
+  assert.throws(() => readScript('{\n "scenes": [\n {"type" "title"}\n]}'), /near line 3\. Look for/);
+  assert.throws(() => readScript('  '), /no script yet/);
+  assert.throws(() => readScript('{"a": 1}'), /needs a list called "scenes"/);
+  assert.throws(() => readScript(`{"scenes": [${'['.repeat(20)}${']'.repeat(20)}]}`), /too many lists/);
+  assert.equal(readScript('```json\n{"scenes": []}\n```').scenes.length, 0);
 });

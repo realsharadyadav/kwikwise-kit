@@ -1,0 +1,46 @@
+# The page in real browsers, and the command-line render, on GitHub's own machines. Nothing is installed but ffmpeg.
+name: browsers
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: browsers-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  page:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, browser: chrome }
+          - { os: ubuntu-latest, browser: firefox }
+          - { os: windows-latest, browser: chrome }
+          - { os: windows-latest, browser: edge }
+          - { os: windows-latest, browser: firefox }
+          - { os: macos-latest, browser: chrome }
+          - { os: macos-latest, browser: safari }
+          - { os: macos-latest, browser: firefox }
+    name: ${{ matrix.browser }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: ./.github/ffmpeg
+      - if: matrix.browser == 'safari'
+        run: sudo safaridriver --enable
+      - run: node checks/run.mjs --browser ${{ matrix.browser }}
+  render:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest] }
+    name: render on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: ./.github/ffmpeg
+      - run: node checks/render.mjs

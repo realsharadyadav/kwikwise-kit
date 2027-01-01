@@ -1,5 +1,5 @@
 // The playground's editing rules: names, forms built from SCENES, edits, and saved work. No DOM here, so Node can test it.
-import { SCENES } from './script.js';
+import { MAX_SCENES, SCENES } from './script.js';
 
 /** What a person sees for each scene type. A type missing here still works: it shows its own name. */
 const NAMES = { title: 'Big words', number: 'Big number', card: 'Turning card', list: 'List', quiz: 'Quiz', chat: 'Chat', photo: 'Photo', clip: 'Video clip', versus: 'This or that', quote: 'Quote', countdown: 'Countdown', timeline: 'Timeline', table: 'Table', post: 'Social post',
@@ -172,6 +172,21 @@ export function moveScene(doc, i, by) {
 
 /** Read a script. AI replies often come wrapped in a ```json fence. */
 export const parse = text => JSON.parse(text.replace(/^\s*```\w*\s*\n/, '').replace(/\n\s*```\s*$/, ''));
+/** Whether a value holds lists inside lists further down than any script needs. */
+const tooDeep = (v, left = 12) => Boolean(v && typeof v === 'object') && (!left || Object.values(v).some(x => tooDeep(x, left - 1)));
+/** Read a script, or throw a sentence that says where it breaks and what to do. */
+export function readScript(text) {
+  if (!text.trim()) throw new Error('There is no script yet. Paste one in the JSON tab, or press Templates.');
+  let doc;
+  try { doc = parse(text); } catch (e) {
+    const at = e.message.match(/line (\d+)/)?.[1] ?? (/position (\d+)/.test(e.message) ? text.slice(0, Number(e.message.match(/position (\d+)/)[1])).split('\n').length : 0);
+    throw new Error(`The JSON has a mistake${at ? ` near line ${at}` : ''}. Look for a missing comma, quote or bracket${at ? ' there' : ''}, or copy the AI’s whole reply again.`);
+  }
+  if (!doc || typeof doc !== 'object' || !Array.isArray(doc.scenes)) throw new Error('This is JSON, but not a script: it needs a list called "scenes". Press Templates to see one that works.');
+  if (doc.scenes.length > MAX_SCENES) throw new Error(`There are ${doc.scenes.length} scenes. A video has room for ${MAX_SCENES}, so remove some in the JSON tab.`);
+  if (tooDeep(doc)) throw new Error('This script has too many lists inside lists. Press Templates to see one that works.');
+  return doc;
+}
 /** One scene per line, like the examples. */
 export const pretty = ({ scenes, ...head }) => `{\n${Object.entries(head).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)},\n`).join('')}  "scenes": [\n${scenes.map(s => '    ' + JSON.stringify(s)).join(',\n')}\n  ]\n}\n`;
 

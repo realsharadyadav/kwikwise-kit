@@ -12,7 +12,7 @@ window.load = async doc => {
   player = createPlayer(canvas, doc, { photos, clips });
   const lost = player.scenes.findIndex((s, i) => s.type === 'clip' && !clips.has(i));
   if (lost >= 0) throw new Error(`Scene ${lost + 1}: Chrome cannot play this clip. Convert it to MP4 (H.264) and try again.`);
-  if (player.missing.length) throw new Error(`Could not load: ${player.missing.map(s => s.slice(0, 80)).join(', ')}`);
+  if (player.missing.length) throw new Error(`A photo did not load. Check its name or address in "src": ${player.missing.map(s => s.slice(0, 80)).join(', ')}`);
   const wrong = startProblem(doc, clips);
   if (wrong) throw new Error(wrong);
 };

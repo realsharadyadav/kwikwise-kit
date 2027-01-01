@@ -9,7 +9,7 @@ export function openClip(url) {
   return new Promise((ok, no) => {
     const late = setTimeout(() => no(new Error('The clip took too long to load.')), 20_000);
     v.onloadeddata = () => { clearTimeout(late); if (v.videoWidth && Number.isFinite(v.duration)) ok(v); else no(new Error('There is no picture in this file.')); };
-    v.onerror = () => { clearTimeout(late); no(new Error('This browser cannot play the clip.')); };
+    v.onerror = () => { clearTimeout(late); no(new Error('This browser cannot play the clip. Choose an MP4 (H.264) file.')); };
     v.src = url;
   });
 }
@@ -57,6 +57,13 @@ export async function settle({ scenes, clips }, t) {
   if (v) await seekTo(v, clipTime(scenes[i], t - scenes[i].t0, v.duration));
 }
 
+/** Ask for every picture while a clip plays. The video is not on the page itself, and Chrome holds such a video still for a quarter of a second when nobody asks. */
+const awake = new WeakSet();
+function stayAwake(v) {
+  if (awake.has(v) || !v.requestVideoFrameCallback) return;
+  awake.add(v);
+  v.requestVideoFrameCallback(() => { awake.delete(v); if (!v.paused) stayAwake(v); });
+}
 /** Keep the videos in step with the preview: call it after every change of t. `redraw` runs when a paused clip reaches its frame. */
 export function follow({ scenes, clips }, t, playing, redraw) {
   const now = Math.max(0, scenes.findLastIndex(s => s.t0 <= t));
@@ -64,10 +71,15 @@ export function follow({ scenes, clips }, t, playing, redraw) {
     const s = scenes[i], want = clipTime(s, i === now ? t - s.t0 : 0, v.duration), off = want - v.currentTime;
     v.muted = s.sound !== true;
     const jump = () => seekTo(v, want).then(redraw, () => {});
+    if (i === now && playing && want >= v.duration - 0.06 && !v.paused && !v.ended && Math.abs(off) < 0.5) { stayAwake(v); continue; }      // let it run out: a jump to the last picture would show nothing for a moment in Firefox
     if (i === now && playing && want < v.duration - 0.06) {
-      if (v.paused) { if (Math.abs(off) > 0.06) jump(); stands.delete(v); v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }
-      else if (!v.seeking && Math.abs(off) > 0.3) jump();
-      else v.playbackRate = Math.abs(off) > 0.03 ? Math.max(0.9, Math.min(1.1, 1 + off)) : 1;      // drift is closed by speed, not by a jump
+      stayAwake(v);
+      if (v.paused) { if (Math.abs(off) > 0.3) jump(); stands.delete(v); v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }
+      else if (!v.seeking && Math.abs(off) > 0.5) jump();                           // a jump can hold the picture for a second in Safari, so only when far away
+      else {                                                                       // a small drift is closed by speed, which changes seldom: Safari also stops for a moment at each change
+        const far = Math.abs(off), rate = far < 0.015 ? 1 : far > 0.1 ? (off > 0 ? 1.1 : 0.9) : v.playbackRate;
+        if (rate !== v.playbackRate) v.playbackRate = rate;
+      }
     } else {
       if (!v.paused) v.pause();
       if (!v.seeking && Math.abs(off + NUDGE) > 0.002) jump();

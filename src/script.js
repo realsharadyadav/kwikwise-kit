@@ -2,10 +2,10 @@
 
 import { placeWords } from './speech.js';
 
-export const W = 1080, H = 1920, FPS = 30, MAX_SECONDS = 180;
+export const W = 1080, H = 1920, FPS = 30, MAX_SECONDS = 180, MAX_SCENES = 360, MAX_LETTERS = 5000;
 /** The shapes a video can have: [width, height]. */
 export const SIZES = { '9:16': [W, H], '1:1': [1080, 1080], '16:9': [1920, 1080] };
-export const sizeOf = doc => SIZES[doc?.size] ?? SIZES['9:16'];
+export const sizeOf = doc => (Object.hasOwn(SIZES, doc?.size ?? '') ? SIZES[doc.size] : SIZES['9:16']);
 
 // Every check also says what kind of value it wants, so the playground can build a form from SCENES.
 const is = (kind, check, more) => Object.assign(check, { kind, ...more });
@@ -65,6 +65,9 @@ export const showsPhoto = s => s?.type === 'photo' || (s?.type === 'post' && s.s
 /** Stretches of talking in a take: [[from, to], …], one after the other. */
 const isSpeech = v => Array.isArray(v) && v.length <= 200 && v.every((p, i) => Array.isArray(p) && p.length === 2 && p.every(isNum) && p[0] >= (v[i - 1]?.[1] ?? 0) && p[1] > p[0]);
 
+/** The longest text in a value. `deep` ends the walk: no field of the format goes further down. */
+const letters = (v, deep = 4) => (typeof v === 'string' ? v.length : v && typeof v === 'object' && deep ? Object.values(v).reduce((n, x) => Math.max(n, letters(x, deep - 1)), 0) : 0);
+
 /** Every problem in a script, as plain sentences. An empty list means it will render. */
 export function problems(doc) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return ['The script must be a JSON object with a "scenes" list.'];
@@ -73,7 +76,9 @@ export function problems(doc) {
   if (doc.size !== undefined && !Object.hasOwn(SIZES, doc.size)) out.push('size must be "9:16", "1:1" or "16:9".');
   if (doc.accent !== undefined && !/^#[0-9a-f]{6}$/i.test(doc.accent)) out.push('accent must be a colour like "#F97316".');
   if (doc.handle !== undefined && !isText(doc.handle)) out.push('handle must be text.');
+  else if (letters(doc.handle) > MAX_LETTERS) out.push(`handle is too long. Keep it under ${MAX_LETTERS} letters.`);
   if (!Array.isArray(doc.scenes) || !doc.scenes.length) return [...out, 'Add at least one scene to "scenes".'];
+  if (doc.scenes.length > MAX_SCENES) return [...out, `There are ${doc.scenes.length} scenes. A video has room for ${MAX_SCENES}, so remove some.`];
   doc.scenes.forEach((s, i) => {
     const at = `Scene ${i + 1}`;
     if (!s || typeof s !== 'object') return out.push(`${at} must be an object.`);
@@ -83,6 +88,7 @@ export function problems(doc) {
       if (s[k] === undefined) { if (required) out.push(`${at} (${s.type}) needs "${k}": ${want}.`); }
       else if (!ok(s[k])) out.push(`${at} (${s.type}): "${k}" ${s[k] === '' ? `is empty. It must be ${want}` : `must be ${want}`}.`);
     }
+    for (const k of [...Object.keys(spec), 'say']) if (k !== 'src' && letters(s[k]) > MAX_LETTERS) out.push(`${at} (${s.type}): "${k}" is too long. Keep each text under ${MAX_LETTERS} letters.`);
     if (s.say !== undefined && typeof s.say !== 'string') out.push(`${at}: "say" must be text.`);
     if (s.sec !== undefined && !(isNum(s.sec) && s.sec >= 0.5 && s.sec <= 60)) out.push(`${at}: "sec" must be between 0.5 and 60.`);
     if (s.voice !== undefined && !isText(s.voice)) out.push(`${at}: "voice" must be the name of a sound file.`);
@@ -94,7 +100,7 @@ export function problems(doc) {
     }
     if (s.type === 'code' && isNum(s.from) && isNum(s.to) && s.from > s.to) out.push(`${at} (code): "from" must not be after "to".`);
   });
-  if (!out.length && timeline(doc).dur > MAX_SECONDS) out.push(`The video is longer than ${MAX_SECONDS} seconds.`);
+  if (!out.length && timeline(doc).dur > MAX_SECONDS) out.push(`The video is longer than ${MAX_SECONDS} seconds. Make some scenes shorter, or delete some.`);
   return out;
 }
 

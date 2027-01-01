@@ -58,18 +58,21 @@ async function openTab(url) {
   const profile = mkdtempSync(join(tmpdir(), 'kwikwise-kit-'));
   const chrome = spawn(findChrome(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const gone = new Promise(ok => chrome.once('exit', ok));
-  const close = async () => { chrome.kill(); await gone; rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); };
+  const close = async () => {
+    chrome.kill(); await gone;
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* Chrome's helpers may still write there. It is a temporary folder, so the video matters more */ }
+  };
   try {
     const endpoint = await new Promise((ok, no) => {
       let log = '';
-      chrome.once('error', no); chrome.once('exit', () => no(new Error(`Chrome closed early.\n${log}`)));
+      chrome.once('error', no); chrome.once('exit', () => no(new Error(`Chrome closed before the render began. Run the command again, or set CHROME_PATH to another Chrome.\n${log}`)));
       chrome.stderr.on('data', d => { log += d; const m = log.match(/DevTools listening on (ws:\S+)/); if (m) ok(m[1]); });
     });
     const ws = new WebSocket(endpoint), waiting = new Map();
-    await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = () => no(new Error('Could not connect to Chrome.')); });
+    await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = () => no(new Error('Could not connect to Chrome. Run the command again.')); });
     let id = 0;
     ws.onmessage = e => { const m = JSON.parse(e.data), w = waiting.get(m.id); if (w) { waiting.delete(m.id); m.error ? w.no(new Error(m.error.message)) : w.ok(m.result); } };
-    ws.onclose = () => { for (const w of waiting.values()) w.no(new Error('Chrome closed during the render.')); };
+    ws.onclose = () => { for (const w of waiting.values()) w.no(new Error('Chrome closed during the render. Run the command again.')); };
     const send = (method, params = {}, sessionId) => new Promise((ok, no) => { waiting.set(++id, { ok, no }); ws.send(JSON.stringify({ id, method, params, sessionId })); });
     const { targetId } = await send('Target.createTarget', { url });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
@@ -95,13 +98,13 @@ function unpackVoice(data, n) {
 function readScript(file) {
   if (!file) fail('Name a script, for example: kwikwise-kit render examples/launch.json');
   let doc;
-  try { doc = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { fail(`Could not read ${file}: ${e.message}`); }
+  try { doc = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { fail(e.code === 'ENOENT' ? `${file} was not found. Check the name, or try examples/launch.json` : e instanceof SyntaxError ? `${file} is not valid JSON: ${e.message}\nLook for a missing comma, quote or bracket there.` : `Could not read ${file}: ${e.message}`); }
   const wrong = problems(doc);
   if (wrong.length) fail(`${file} has problems:\n  - ${wrong.join('\n  - ')}`);
   for (const s of doc.scenes.filter(s => showsPhoto(s) && !/^(https?|data):/i.test(s.src))) {        // a file next to the script
     const path = resolve(dirname(file), s.src), type = TYPES[extname(path).toLowerCase()];
     if (!type?.startsWith('image/')) fail(`${s.src} is not an image this can read. Use PNG, JPG, WebP, AVIF, GIF or SVG.`);
-    if (!existsSync(path)) fail(`Photo not found: ${path}`);
+    if (!existsSync(path)) fail(`Photo not found: ${path}\nPut it next to the script, or correct its name in "src".`);
     s.src = `data:${type};base64,${readFileSync(path, 'base64')}`;
   }
   const clips = [];
@@ -109,7 +112,7 @@ function readScript(file) {
     if (s.type !== 'clip' || /^(https?|data):/i.test(s.src)) return;
     const path = resolve(dirname(file), s.src);
     if (!TYPES[extname(path).toLowerCase()]?.startsWith('video/')) fail(`Scene ${i + 1}: ${s.src} is not a video this can read. Use MP4, MOV or WebM.`);
-    if (!existsSync(path) || !statSync(path).isFile()) fail(`Scene ${i + 1}: clip not found: ${path}`);
+    if (!existsSync(path) || !statSync(path).isFile()) fail(`Scene ${i + 1}: clip not found: ${path}\nPut it next to the script, or correct its name in "src".`);
     if (!clips.includes(path)) clips.push(path);
     s.src = `/clip/${clips.indexOf(path)}`;
   });
@@ -128,7 +131,7 @@ function readScript(file) {
 function soundArgs(doc, clips, voices, audio) {
   const hears = path => /Stream.*Audio:/.test(spawnSync('ffmpeg', ['-hide_banner', '-i', path], { encoding: 'utf8' }).stderr), { scenes } = timeline(doc), spans = voiceSpans(scenes);
   const spoken = [...voices].map(([i, path]) => ({ path, s: { t0: scenes[i].t0, len: scenes[i].len } }));
-  for (const [i, path] of voices) if (!hears(path)) throw new Error(`Scene ${i + 1}: the voice is not a sound ffmpeg can read.`);
+  for (const [i, path] of voices) if (!hears(path)) throw new Error(`Scene ${i + 1}: the voice is not a sound ffmpeg can read. Save it as WAV or MP3.`);
   const parts = scenes.filter(s => s.type === 'clip' && s.sound).map(s => ({ path: clips[Number(s.src.match(/^\/clip\/(\d+)$/)?.[1])] ?? s.src, s }))
     .filter(({ path }) => hears(path)).concat(spoken);
   if (!parts.length) return audio ? ['-i', audio, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '192k'] : [];
@@ -141,14 +144,14 @@ function soundArgs(doc, clips, voices, audio) {
 
 async function render(file, out, audio) {
   const { doc, clips, voices } = readScript(file), { dur } = timeline(doc), frames = Math.round(dur * FPS);
-  if (audio && !existsSync(audio)) fail(`Audio file not found: ${audio}`);
+  if (audio && !existsSync(audio)) fail(`Audio file not found: ${audio}\nCheck the name after --audio.`);
   if (spawnSync('ffmpeg', ['-version']).error) fail('ffmpeg was not found. Install it first: https://ffmpeg.org/download.html');
   const server = await serve(0, clips), started = Date.now();
   let tab;
   try {
     tab = await openTab(`http://127.0.0.1:${server.address().port}/render.html`);
     for (let i = 0; !(await tab.evaluate('document.readyState === "complete" && typeof load === "function"')); i++) {
-      if (i > 100) throw new Error('The render page did not load.');
+      if (i > 100) throw new Error('The render page did not load. Run the command again.');
       await new Promise(ok => setTimeout(ok, 50));
     }
     await tab.evaluate(`load(${JSON.stringify(doc)})`);
@@ -156,7 +159,7 @@ async function render(file, out, audio) {
       ...soundArgs(doc, clips, voices, audio), '-t', String(frames / FPS),
       '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
       '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
-    const done = new Promise((ok, no) => { ff.once('error', no); ff.once('close', code => (code ? no(new Error(`ffmpeg stopped with code ${code}.`)) : ok())); });
+    const done = new Promise((ok, no) => { ff.once('error', no); ff.once('close', code => (code ? no(new Error(`ffmpeg stopped with code ${code}. Its message is above. Check that the folder of ${out} exists and has room.`)) : ok())); });
     done.catch(() => {}); ff.stdin.on('error', () => {});          // reported by `await done`
     for (let i = 0; i < frames && ff.exitCode === null; i++) {
       const jpg = Buffer.from(await tab.evaluate(`frame(${i / FPS})`), 'base64');
@@ -185,4 +188,4 @@ try {
     console.log('kwikwise-kit dev [--port 4400]\nkwikwise-kit render script.json [-o out.mp4] [--audio voice.mp3]\nkwikwise-kit check script.json');
     if (cmd && !['help', '--help', '-h'].includes(cmd)) process.exitCode = 1;
   }
-} catch (e) { fail(e.message); }
+} catch (e) { fail(e.code === 'EADDRINUSE' ? `Port ${e.port} is in use. Try another one: kwikwise-kit dev --port ${e.port + 1}` : e.message); }

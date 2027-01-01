@@ -55,11 +55,22 @@ export function panel(cx, x, y, w, h, { fill = look.card, stroke = look.edge, r 
   cx.restore();
 }
 
+let reads;
+/** How to open a 2D canvas that will be copied or recorded. Where the browser cannot read a canvas back from the graphics card (seen in Safari on a virtual Mac), it is kept off the card: without that, cards come out empty and a recording has no picture. */
+export function copyable() {
+  if (reads === undefined) {
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = 1080; c.height = 400; x.fillRect(0, 0, 9, 9);
+    try { x.getImageData(0, 0, 9, 9); reads = true; } catch { reads = false; }
+  }
+  return reads ? undefined : { willReadFrequently: true };
+}
+
 /** Offscreen sprite: draw once, then reuse in tilt() and particles(). */
 export function sprite(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
+  draw(c.getContext('2d', copyable()), w, h);
   return c;
 }
 

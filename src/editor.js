@@ -188,7 +188,7 @@ export function createPicker(dialog, { doc, photoUrl, add }) {
   let turn = 0;
   dialog.querySelector('.close').onclick = () => dialog.close();
   dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
-  dialog.onclose = () => { turn++; grid.replaceChildren(); };
+  dialog.onclose = () => { if (dialog.open) return; turn++; grid.replaceChildren(); };      // the event comes late: the window may be open again
   async function thumb(canvas, button, type, mine) {
     const scene = readyScene(type), { look, accent, size } = doc(), clips = new Map();
     if (type === 'photo') scene.src = 'hills.svg';
@@ -203,6 +203,7 @@ export function createPicker(dialog, { doc, photoUrl, add }) {
     let run = 0;
     player.draw(rest);
     const play = () => { const me = ++run, from = performance.now(); const step = now => { if (me !== run || mine !== turn) return; const t = Math.max(0, now - from) / 1000; player.draw(Math.min(t, rest)); if (t < rest) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     button.onpointerenter = play; button.onfocus = play;
     button.onpointerleave = button.onblur = () => { run++; player.draw(rest); };
   }

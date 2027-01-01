@@ -2,15 +2,15 @@
 
 # Pick scenes. Get a Short.
 
-**Make a tall, square or wide video in your browser. No JSON to write, and JSON when you want it. Zero npm dependencies.**
+**A web page that makes short videos from your words, photos and clips. Tall, square or wide. It runs in your browser: nothing to install, no account, and your files are not uploaded.**
 
-<img src="docs/demo.gif" width="300" alt="A vertical video made by kwikwise-kit: a title bursts out of particles, a counter rolls, code lights up and a card turns in 3D">
+**[Open the playground](https://realsharadyadav.github.io/kwikwise-kit/)**
 
-**[Open the playground](https://realsharadyadav.github.io/kwikwise-kit/)** · no install, runs in your browser
+<img src="docs/editor.webp" width="720" alt="The playground: scene cards with the words of a quiz on the left, the moving video on the right, and a Record video button under it">
 
 </div>
 
-## Make one in a minute
+## Three steps to a first video
 
 1. Open the [playground](https://realsharadyadav.github.io/kwikwise-kit/) and tap a video to start from: a quiz, a tips list, a chat story and more. **Empty video** starts with one scene.
 2. Put your words in place of the sample ones. **+ Add scene** adds more. The preview changes as you type.
@@ -34,7 +34,11 @@ Each scene is a card. Open one to change its words, its caption line and its sec
 
 ## It is all JSON underneath
 
-The **JSON** tab shows the same video as text. Change either one and the other follows. The video above is [this JSON file](examples/launch.json). One of its scenes:
+The **JSON** tab shows the same video as text. Change either one and the other follows. This video is [one JSON file](examples/launch.json):
+
+<img src="docs/demo.gif" width="240" alt="A tall video: a title bursts out of particles, a counter rolls, code lights up and a card turns in 3D">
+
+One of its scenes:
 
 ```json
 { "type": "title", "text": "This video is a JSON file", "say": "This whole video is one JSON file.", "shatter": true }
@@ -90,7 +94,7 @@ Every field is listed in [PROMPT.md](PROMPT.md), the same text the AI gets. Ther
 
 ## Why it works well with AI
 
-- **A small format.** Seventeen scene types, plain fields. A mistake comes back as a sentence such as `Scene 2 (number) needs "value"`, which you can paste straight back to the AI.
+- **A small format.** Twenty-one scene types, plain fields. A mistake comes back as a sentence such as `Scene 2 (number) needs "value"`, which you can paste straight back to the AI.
 - **The same frame every time.** Each frame depends only on the script and the time, with no randomness. Changing one scene doesn't disturb the others.
 - **Just canvas.** Use the pieces in your own page: `import { odometer, swarm, tilt } from './src/motion.js'`.
 
@@ -101,7 +105,38 @@ git clone https://github.com/realsharadyadav/kwikwise-kit && cd kwikwise-kit
 npm run dev
 ```
 
-`npm test` checks the format, the examples, the prompt and the editing rules. To add a scene type, describe its fields in `src/script.js`, draw it in `src/player.js` and add its line to `PROMPT.md`. The playground builds its form from those fields; give it a plain name and a ready scene in `src/forms.js`. So far this has been tested only in Chrome on a Mac.
+`npm test` checks the format, the examples, the prompt and the editing rules. It needs only Node. `npm run test:browser` does what a person does in a real Chrome, and `npm run test:render` renders a video; both need ffmpeg. Add `-- --browser firefox`, `edge` or `safari` for another browser.
+
+## Add a scene type
+
+1. Describe its fields in `SCENES` in `src/script.js`. The playground builds its form from them.
+2. Draw it in `DRAW` in `src/player.js`, for the tall shape and for the flat ones.
+3. Give it a plain name and a ready scene in `src/forms.js`.
+4. Add its line to `PROMPT.md`, a row to the table above, and an example that uses it in `examples/`, with a button in `index.html`.
+5. Run `npm test`. It names what is missing. Then run `node checks/same.mjs HEAD` to see that the old examples still draw the same pixels.
+
+## Where it has been tested
+
+These checks run on GitHub's own machines at every push: open the page, pick a template, edit, add a scene, a photo and an MP4 clip, record, and play the file. The results are from 1 January 2027.
+
+| Browser | System | Page and editing | Recording gives | Sound and voice |
+|---|---|---|---|---|
+| Chrome 159 | macOS, Windows | works | MP4 (H.264) | works |
+| Chrome 159 | Linux | works | MP4 with VP9 pictures, which some players do not open | works |
+| Edge 159 | Windows | works | MP4 (H.264) | works |
+| Firefox 162 | macOS | works | WebM | works |
+| Firefox 162 | Windows, Linux | works | WebM | not tested: those machines have no sound device |
+| Safari 27 | macOS | works | MP4 (H.264), but **a video clip inside can stand still** | works |
+
+- The Safari problem was seen on GitHub's virtual Macs, which have no graphics card. A real Mac may do better; nobody has checked. The page asks you to look at the file.
+- The voice test uses a made-up tone in place of a microphone.
+- `render` runs there on Windows and Linux, with a photo, a clip and sound. On macOS it was run by hand on one Mac.
+- The whole way from template to recording works by keyboard in all of these browsers; in Safari, use Option and Tab together. Control names were read from the accessibility tree of Chrome and Edge. No real screen reader was used.
+- **Not tested:** real phones and tablets, a real microphone, older browser versions.
+
+## Links and scripts from other people
+
+A script is only text. The page never runs it or puts it into itself as HTML, and its content policy blocks any code that is not the kit's own. The checks try this with hostile text in every field, broken JSON and very large input. One thing to know: a script can name a photo or clip by its web address, and opening it then loads that file from that site, as any web page would.
 
 ## Who made this
 
